@@ -1,0 +1,1028 @@
+extends Node3D
+# A capital city on Mivang that you can walk about in. The models and textures come from Blender,
+# the people, their names and what they say come from the simulation (see prepare.js).
+
+const GRID := 46.0
+const HALF := 138.0
+const SEA := -1.2
+const WHITE := Color(1, 1, 1, 0)
+const HAIR := [Color(.12, .08, .09, 0), Color(.2, .12, .08, 0), Color(.35, .33, .33, 0), Color(.08, .06, .1, 0)]
+const SKIN := [Color(.36, .23, .18, 0), Color(.52, .35, .26, 0), Color(.68, .48, .36, 0), Color(.44, .29, .22, 0)]
+const CLOTH := [Color(.62, .40, .30, 0), Color(.36, .46, .38, 0), Color(.80, .74, .64, 0), Color(.48, .30, .38, 0), Color(.72, .56, .30, 0), Color(.34, .42, .6, 0), Color(.7, .3, .36, 0)]
+const LEGS := [Color(.2, .22, .3, 0), Color(.34, .28, .24, 0), Color(.5, .46, .4, 0)]
+const PARTS := ["leg", "coat", "jacket", "arm", "hand", "head", "hair", "bun", "cap"]
+
+class Person:
+	var pos := Vector3.ZERO
+	var yaw := 0.0
+	var ph := 0.0
+	var h := 1.0
+	var info := {}
+	var style := 0
+	var cloth := WHITE
+	var legs := WHITE
+	var skin := WHITE
+	var hair := WHITE
+	var node := Vector4i.ZERO
+	var goal := Vector3.ZERO
+	var speed := 1.3
+	var moving := false
+	var running := false
+	var wait := 0.0
+	var down := 0.0
+	var fall := 0.0
+	var mad := 0.0
+	var flee := 0.0
+	var fist := 0.0
+	var talk := 0.0
+	var hp := 3
+	var line := []
+	var said := 0
+	var warden := false
+	var swim := 0.0
+
+var rng := RandomNumberGenerator.new()
+var noise := FastNoiseLite.new()
+var world := {}
+var city := {}
+var ci := 0
+var mat: ShaderMaterial
+var meshes := {}
+var live := {}
+var count := {}
+var stage: Node3D
+var walls: Array[Rect2] = []
+var tops: Array[float] = []
+var people: Array[Person] = []
+var cars := []
+var me := Person.new()
+var vel := Vector3.ZERO
+var ground := true
+var hp := 100.0
+var curse := 0.0
+var level := 0
+var dive := false
+var breath := 1.0
+var scents := []
+var found := 0
+var cam: Camera3D
+var sun: DirectionalLight3D
+var env: Environment
+var sky: ProceduralSkyMaterial
+var lights: Array[OmniLight3D] = []
+var lamps: Array[Vector3] = []
+var water: ShaderMaterial
+var clock := 0.32
+var sky_t := 0.0
+var lamp_due := true
+var was_wet := false
+var cyaw := 0.0
+var cpitch := -0.16
+var stick := Vector2.ZERO
+var stick_id := -1
+var stick_at := Vector2.ZERO
+var look_id := -1
+var look_moved := 0.0
+var ui: Control
+var buttons := {}
+var status: Label
+var note: Label
+var note_t := 0.0
+var bubble: PanelContainer
+var b_word: Label
+var b_text: Label
+var b_who: Label
+var speaker: Person
+var pad: Panel
+var knob: Panel
+var tint_red: ColorRect
+var swing := 0.0
+var slow := 0.0
+var strong := true
+
+func _ready() -> void:
+	noise.seed = 7
+	noise.frequency = .008
+	world = JSON.parse_string(FileAccess.get_file_as_string("res://data/cities.json"))
+	_load_models()
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('city')||''")
+		if q is String and q != "":
+			for i in world.cities.size():
+				if world.cities[i].name.to_lower() == q.to_lower() or str(i) == q: ci = i
+	_light()
+	_hud()
+	cam = Camera3D.new()
+	cam.fov = 62
+	cam.far = 900
+	add_child(cam)
+	_city()
+	# ?city=2&at=x,z,degrees,hour starts somewhere else
+	if OS.has_feature("web"):
+		var a = JavaScriptBridge.eval("new URLSearchParams(location.search).get('at')||''")
+		if a is String and a != "":
+			var f: PackedFloat64Array = a.split_floats(",")
+			if f.size() > 3:
+				me.pos = Vector3(f[0], maxf(H(f[0], f[1]), SEA - .4), f[1])
+				cyaw = deg_to_rad(f[2])
+				me.yaw = cyaw
+				clock = fposmod((f[3] - 6) / 24, 1)
+
+# ---------- models
+func _load_models() -> void:
+	var img := Image.new()
+	img.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://data/surfaces.bin"))
+	img.convert(Image.FORMAT_RGB8)
+	var layers: Array[Image] = []
+	for i in 9:
+		var t := img.get_region(Rect2i(0, i * 256, 256, 256))
+		t.generate_mipmaps()
+		layers.append(t)
+	var arr := Texture2DArray.new()
+	arr.create_from_images(layers)
+	mat = ShaderMaterial.new()
+	mat.shader = load("res://surface.gdshader")
+	mat.set_shader_parameter("surf", arr)
+	var M: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/models.json"))
+	for k in M:
+		var q: Dictionary = M[k]
+		var p := Marshalls.base64_to_raw(q.p)
+		var n := Marshalls.base64_to_raw(q.k)
+		var c := Marshalls.base64_to_raw(q.c)
+		var m := Marshalls.base64_to_raw(q.m)
+		var N := int(q.n)
+		var V := PackedVector3Array()
+		var O := PackedVector3Array()
+		var C := PackedColorArray()
+		var U := PackedVector2Array()
+		var s := float(q.s) / 32767.0
+		for t in range(0, N, 3):
+			for e: int in [0, 2, 1]: # Godot winds its triangles the other way round
+				var i: int = t + e
+				V.append(Vector3(p.decode_s16(i * 6), p.decode_s16(i * 6 + 2), p.decode_s16(i * 6 + 4)) * s)
+				O.append(Vector3(n.decode_s8(i * 3), n.decode_s8(i * 3 + 1), n.decode_s8(i * 3 + 2)).normalized())
+				C.append(Color8(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]))
+				U.append(Vector2(m.decode_s8(i), 0))
+		meshes[k] = _mesh(V, O, C, U)
+	var bx := BoxMesh.new().get_mesh_arrays()
+	var v: PackedVector3Array = bx[Mesh.ARRAY_VERTEX]
+	var no: PackedVector3Array = bx[Mesh.ARRAY_NORMAL]
+	var V2 := PackedVector3Array()
+	var N2 := PackedVector3Array()
+	for i in bx[Mesh.ARRAY_INDEX]:
+		V2.append(v[i] + Vector3(0, .5, 0))
+		N2.append(no[i])
+	var w := PackedColorArray()
+	w.resize(V2.size())
+	w.fill(Color.WHITE)
+	var z := PackedVector2Array()
+	z.resize(V2.size())
+	meshes["box"] = _mesh(V2, N2, w, z)
+	var sp := SphereMesh.new()
+	sp.radial_segments = 10
+	sp.rings = 5
+	var sa := sp.get_mesh_arrays()
+	V2 = PackedVector3Array()
+	N2 = PackedVector3Array()
+	for i in sa[Mesh.ARRAY_INDEX]:
+		V2.append(sa[Mesh.ARRAY_VERTEX][i])
+		N2.append(sa[Mesh.ARRAY_NORMAL][i])
+	w.resize(V2.size())
+	w.fill(Color.WHITE)
+	z.resize(V2.size())
+	meshes["ball"] = _mesh(V2, N2, w, z)
+
+func _mesh(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, u: PackedVector2Array) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_TEX_UV] = u
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, mat)
+	return m
+
+func _multi(kind: String, n: int, shadow := true) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = meshes[kind]
+	mm.instance_count = n
+	for i in n: mm.set_instance_color(i, Color.WHITE)
+	var i := MultiMeshInstance3D.new()
+	i.multimesh = mm
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return i
+
+# ---------- light and sky
+func _light() -> void:
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 95
+	sun.shadow_normal_bias = 1.6
+	add_child(sun)
+	sky = ProceduralSkyMaterial.new()
+	sky.sun_angle_max = 4
+	var s := Sky.new()
+	s.sky_material = sky
+	s.radiance_size = Sky.RADIANCE_SIZE_32
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = s
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 60
+	env.fog_depth_end = 640
+	env.fog_density = .85
+	env.fog_sky_affect = 0
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	for i in 5:
+		var o := OmniLight3D.new()
+		o.omni_range = 13
+		o.light_color = Color(1, .78, .5)
+		add_child(o)
+		lights.append(o)
+
+func _sky(dt: float) -> void:
+	clock = fmod(clock + dt / 300.0, 1.0)
+	sky_t -= dt
+	if sky_t > 0: return
+	sky_t = .5
+	lamp_due = true
+	var a := clock * TAU
+	var up := sin(a)
+	var day := smoothstep(-.08, .3, up)
+	var dusk := clampf(1.0 - absf(up) * 3.2, 0, 1)
+	var night := 1.0 - smoothstep(-.12, .16, up)
+	var under := cam and cam.position.y < SEA
+	sun.look_at_from_position(Vector3.ZERO, -Vector3(cos(a) * .8, maxf(.16, absf(up)), .45 + .2 * cos(a)), Vector3.UP)
+	sun.light_energy = lerpf(.4, 1.25, day)
+	sun.light_color = Color(.55, .65, 1).lerp(Color(1, .96, .88).lerp(Color(1, .62, .38), dusk), day)
+	var air := Color(world.colours[int(city.people[0].love)]) if city else Color.WHITE
+	var top := Color(.03, .04, .1).lerp(Color(.22, .42, .74), day).lerp(air, .10)
+	var hor := Color(.09, .08, .18).lerp(Color(.72, .8, .86), day).lerp(Color(.98, .52, .4), dusk * .6).lerp(air, .16)
+	sky.sky_top_color = top
+	sky.sky_horizon_color = hor
+	sky.ground_horizon_color = hor
+	sky.ground_bottom_color = hor.darkened(.3)
+	env.ambient_light_color = hor.lerp(Color(.8, .85, 1), .2 + .3 * day)
+	env.ambient_light_energy = lerpf(1.15, .95, day)
+	env.fog_light_color = Color(.04, .3, .36) if under else hor
+	env.fog_depth_begin = 0.0 if under else 60.0
+	env.fog_depth_end = 38.0 if under else 640.0
+	env.fog_density = 1.0 if under else .85
+	env.fog_sky_affect = 1.0 if under else 0.0
+	mat.set_shader_parameter("night", night)
+	water.set_shader_parameter("sky", hor)
+	for l in lights: l.light_energy = 8.0 * night
+
+# ---------- land
+func H(x: float, z: float) -> float:
+	var d := maxf(absf(x), absf(z)) - 152.0
+	var k := smoothstep(0.0, 110.0, d)
+	var hill := (noise.get_noise_2d(x + ci * 900, z) * .9 + .32) * 46.0 + noise.get_noise_2d(x * 4, z * 4 + ci * 300) * 5.0
+	var coast := smoothstep(158.0, 236.0, z + noise.get_noise_2d(x * 1.5, ci * 77.0) * 16.0)
+	return lerpf(maxf(hill, .4) * k, -11.0 + noise.get_noise_2d(x * 3, z * 3) * 3.0, coast)
+
+func _city() -> void:
+	if stage: stage.queue_free()
+	stage = Node3D.new()
+	add_child(stage)
+	city = world.cities[ci]
+	rng.seed = int(city.cap) * 31 + 5
+	walls.clear(); tops.clear(); lamps.clear(); people.clear(); cars.clear(); scents.clear(); live.clear()
+	found = 0; curse = 0; level = 0; hp = 100; speaker = null
+	var warm: bool = city.biome in ["rainforest", "savanna", "desert", "monsoon forest"]
+	mat.set_shader_parameter("grass_tint", Vector3(.36, .62, .28) if city.biome == "rainforest" else Vector3(.62, .58, .32) if warm else Vector3(.44, .6, .32))
+	# the ground
+	var V := PackedVector3Array(); var N := PackedVector3Array(); var I := PackedInt32Array(); var C := PackedColorArray(); var U := PackedVector2Array()
+	var n := 141
+	var st := 6.0
+	for j in n:
+		for i in n:
+			var x := (i - n / 2) * st
+			var z := (j - n / 2) * st
+			V.append(Vector3(x, H(x, z), z))
+			N.append(Vector3(H(x - 2, z) - H(x + 2, z), 4, H(x, z - 2) - H(x, z + 2)).normalized())
+			C.append(Color.WHITE)
+			U.append(Vector2(20, 0))
+			if i < n - 1 and j < n - 1:
+				var q := j * n + i
+				I.append_array([q, q + 1, q + n, q + 1, q + n + 1, q + n])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_INDEX] = I
+	var gm := ArrayMesh.new()
+	gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	gm.surface_set_material(0, mat)
+	var g := MeshInstance3D.new()
+	g.mesh = gm
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(g)
+	if not water:
+		water = ShaderMaterial.new()
+		water.shader = load("res://water.gdshader")
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1600, 1000)
+	pm.material = water
+	var wm := MeshInstance3D.new()
+	wm.mesh = pm
+	wm.position = Vector3(0, SEA, 640)
+	stage.add_child(wm)
+	# everything that stands still, gathered by kind and drawn in one go
+	var S := {}
+	var put := func(k: String, p: Vector3, yaw: float, sc: Vector3, col := WHITE) -> void:
+		if not S.has(k): S[k] = []
+		S[k].append([Transform3D(Basis(Vector3.UP, yaw).scaled_local(sc), p), col])
+	var one := Vector3.ONE
+	var roof := Color(city.roof)
+	roof.a = 0
+	for bi in range(-3, 3):
+		for bj in range(-3, 3):
+			if bi == 0 and bj == 0: continue
+			var o := Vector3(bi * GRID, 0, bj * GRID)
+			var core := clampf(1.25 - Vector2(bi + .5, bj + .5).length() / 3.6, 0, 1)
+			if bi == -3 and bj == 1 or bi == 2 and bj == -2: # a small park
+				for q in 7: put.call("oak" if not warm else "acacia", o + Vector3(rng.randf_range(12, 34), 0, rng.randf_range(12, 34)), rng.randf() * TAU, one * rng.randf_range(4.5, 7))
+				for q in 2: put.call("bench", o + Vector3(15 + q * 14, 0, 22), 0, one)
+				continue
+			for li in 2:
+				for lj in 2:
+					var w := rng.randf_range(9.5, 13.6)
+					var dp := rng.randf_range(9.5, 13.6)
+					var tower := rng.randf() < core * .85
+					var fl := 4 + int(core * rng.randf_range(4, 17)) if tower else rng.randi_range(2, 4)
+					var x := o.x + (8.8 + w / 2 if li == 0 else 37.2 - w / 2)
+					var z := o.z + (8.8 + dp / 2 if lj == 0 else 37.2 - dp / 2)
+					var hh := fl * (3.3 if tower else 3.1) + .4
+					var c := Color(city.walls[rng.randi() % 3]).lightened(rng.randf() * .12)
+					c.a = 12.0 if tower else 13.0 if rng.randf() < .6 else 14.0
+					put.call("box", Vector3(x, 0, z), 0, Vector3(w, hh, dp), c)
+					walls.append(Rect2(x - w / 2, z - dp / 2, w, dp))
+					tops.append(hh)
+					var y := hh
+					if tower and rng.randf() < .7:
+						var f2 := rng.randi_range(2, 6) * 3.3
+						put.call("box", Vector3(x, hh, z), 0, Vector3(w * .68, f2, dp * .68), c)
+						y += f2
+					var rc := roof
+					put.call("box", Vector3(x, y, z), 0, Vector3(w * (.72 if y > hh else 1.03), .5, dp * (.72 if y > hh else 1.03)), rc)
+					if rng.randf() < .6: put.call("rooftop", Vector3(x, y + .5, z), rng.randi() % 4 * PI / 2, one)
+					elif rng.randf() < .7:
+						for q in 3: put.call("panel", Vector3(x - 2.5 + q * 2.3, y + .5, z), 0, one)
+					# doors face the street
+					var face := Vector3(0, 0, -1 if lj == 0 else 1)
+					var dz := z + face.z * dp / 2
+					var ry := PI if lj == 0 else 0.0
+					var cc := Color(world.colours[rng.randi() % 9])
+					cc.a = 0
+					put.call("door", Vector3(x, 0, dz), ry, one, cc.darkened(.4) * Color(1, 1, 1, 0))
+					if rng.randf() < .55: put.call("awning", Vector3(x, 2.85, dz), ry, Vector3(1.1, 1, 1), cc)
+					if rng.randf() < .4: put.call("pot", Vector3(x + 1.6, 0, dz + face.z * .7), rng.randf() * TAU, one, Color(.45, .62, .35, 0))
+	# along the streets
+	for k in range(-3, 4):
+		for s in [-1, 1]:
+			for m in range(-9, 10):
+				var u := m * 15.0 + 4
+				if absf(fposmod(u / GRID + .5, 1.0) - .5) * GRID < 10.5: continue
+				for ax in 2:
+					var off: float = k * GRID + s * 5.75
+					var p := Vector3(off, 0, u) if ax == 0 else Vector3(u, 0, off)
+					var inward := (0.0 if s < 0 else PI) if ax == 0 else (-PI / 2 if s < 0 else PI / 2)
+					if posmod(m + k, 2) == 0:
+						put.call("lamp", p, inward, one)
+						lamps.append(p + Vector3(0, 4.6, 0))
+					elif posmod(m, 3) == 0: put.call("acacia" if warm else "oak", p, rng.randf() * TAU, one * rng.randf_range(3.6, 5))
+					elif posmod(m, 5) == 0: put.call(["bench", "bin", "kiosk"][rng.randi() % 3], p + (Vector3(s * .6, 0, 0) if ax == 0 else Vector3(0, 0, s * .6)), inward + PI / 2, one, Color(world.colours[rng.randi() % 9]) * Color(1, 1, 1, 0))
+	# the square, with its fountain of scent and the fair
+	var mid := Vector3(23, 0, 23)
+	put.call("censer", mid, 0, one)
+	walls.append(Rect2(20.6, 20.6, 4.8, 4.8)); tops.append(1.1)
+	for q in 8:
+		var an := q * TAU / 8 + .39
+		var tp := mid + Vector3(cos(an), 0, sin(an)) * 13.5
+		var tc := Color(world.colours[q])
+		tc.a = 0
+		if q % 2 == 0: put.call("tent", tp, PI / 2 - an + PI, one, tc)
+		else: put.call("bench", tp * Vector3(1, 0, 1), PI / 2 - an + PI, one)
+		for e in 5:
+			var b := an + e * TAU / 40
+			put.call("lantern", mid + Vector3(cos(b) * 11, 3.9 - sin(e / 5.0 * PI) * .7, sin(b) * 11), 0, one * 1.2, Color(world.colours[(q + e) % 9]) * Color(1, 1, 1, 0))
+	# out of town
+	var tree := "acacia" if warm else "pine"
+	var made := 0
+	for t in 900:
+		if made > 170: break
+		var x := rng.randf_range(-400, 400)
+		var z := rng.randf_range(-400, 300)
+		if maxf(absf(x), absf(z)) < 158: continue
+		var y := H(x, z)
+		if y < .3: continue
+		made += 1
+		put.call(tree if rng.randf() < .7 else "oak", Vector3(x, y - .1, z), rng.randf() * TAU, one * rng.randf_range(4.5, 9))
+	for t in 260:
+		var x := rng.randf_range(-230, 230)
+		var z := rng.randf_range(-230, 175)
+		if maxf(absf(x), absf(z)) < 150: continue
+		var y := H(x, z)
+		if y > .2: put.call("grass" if t % 5 else "rock", Vector3(x, y, z), rng.randf() * TAU, one * rng.randf_range(.7, 1.6), Color(.45, .6, .3, 0) if t % 5 else Color(.8, .8, .8, 0))
+	for t in 4: put.call("turbine", Vector3(-150 + t * 95, H(-150 + t * 95, -230) - .5, -230), .5, one)
+	for t in 7: put.call("boat", Vector3(-110 + t * 38, SEA, 200 + t % 3 * 14), t * .9, one, Color(world.colours[t]) * Color(1, 1, 1, 0))
+	for k in S:
+		var mi := _multi(k, S[k].size(), k != "grass")
+		for i in S[k].size():
+			mi.multimesh.set_instance_transform(i, S[k][i][0])
+			mi.multimesh.set_instance_custom_data(i, S[k][i][1])
+		stage.add_child(mi)
+	# everything that moves
+	for k in PARTS + ["car", "blades", "ball", "flower"]:
+		var mi := _multi(k, 90 if k in ["leg", "arm", "hand"] else 48)
+		mi.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 200, 1000))
+		mi.multimesh.visible_instance_count = 0
+		live[k] = mi.multimesh
+		stage.add_child(mi)
+	for i in 26: people.append(_person(city.people[i % city.people.size()]))
+	for i in 18:
+		cars.append({"ax": i % 2, "k": (i * 5) % 7 - 3, "d": 1 if i % 4 < 2 else -1, "u": rng.randf_range(-130, 130), "v": 0.0, "top": rng.randf_range(7, 11), "c": Color(world.colours[rng.randi() % 9]) * Color(.8, .8, .8, 0), "p": Vector3.ZERO})
+	# nine scents, hidden where a person might actually look
+	var spots := [Vector3(23, 0, 31), Vector3(-115, 0, 69), Vector3(115, 0, -69), Vector3(-92, 0, 170), Vector3(60, 0, 226), Vector3(-40, 0, 238), Vector3(-190, 0, -60), Vector3(196, 0, 40), Vector3(30, 0, -196)]
+	for i in 9:
+		var p: Vector3 = spots[i]
+		p.y = H(p.x, p.z)
+		scents.append({"p": p, "k": (i + ci) % 9, "got": false})
+	me = _person({"n": "You", "role": "", "love": 3})
+	me.pos = Vector3(23, 0, 38)
+	me.yaw = PI
+	me.style = 4
+	me.h = 1.12
+	me.cloth = Color(.93, .24, .53, 0)
+	me.legs = Color(.2, .2, .32, 0)
+	me.hair = Color(.95, .7, .2, 0)
+	cyaw = PI
+	vel = Vector3.ZERO
+	clock = [.32, .08, .44, .25, .47, .2, .55, .38][ci % 8]
+	sky_t = 0
+	say_note("%s, in %s. %s%s" % [city.name, city.people_of, ("Led by " + city.leader + ". ") if city.leader else "", "Nine scents are hidden here."])
+
+func _person(info: Dictionary) -> Person:
+	var p := Person.new()
+	p.info = info
+	p.ph = rng.randf() * 9
+	p.h = rng.randf_range(.98, 1.16)
+	p.style = rng.randi() % 5
+	p.cloth = CLOTH[rng.randi() % CLOTH.size()]
+	p.legs = LEGS[rng.randi() % 3]
+	p.skin = SKIN[rng.randi() % 4]
+	p.hair = HAIR[rng.randi() % 4]
+	p.speed = rng.randf_range(1.1, 1.7)
+	p.said = rng.randi() % 20
+	p.node = Vector4i(rng.randi_range(-2, 2), rng.randi_range(-2, 2), 1 if rng.randf() < .5 else -1, 1 if rng.randf() < .5 else -1)
+	p.pos = _corner(p.node)
+	p.goal = p.pos
+	return p
+
+# ---------- moving about
+func _corner(n: Vector4i) -> Vector3: return Vector3(n.x * GRID + n.z * 6.9, 0, n.y * GRID + n.w * 6.9)
+
+func _solve(p: Vector3, r := .45) -> Vector3:
+	for i in walls.size():
+		if p.y > tops[i] - .4: continue
+		var q := walls[i].grow(r)
+		if not q.has_point(Vector2(p.x, p.z)): continue
+		var l := p.x - q.position.x
+		var ri := q.end.x - p.x
+		var t := p.z - q.position.y
+		var b := q.end.y - p.z
+		var m := minf(minf(l, ri), minf(t, b))
+		if m == l: p.x = q.position.x
+		elif m == ri: p.x = q.end.x
+		elif m == t: p.z = q.position.y
+		else: p.z = q.end.y
+	return p
+
+func _floor(p: Vector3) -> float:
+	var y := H(p.x, p.z)
+	for i in walls.size():
+		if p.y > tops[i] - .5 and walls[i].grow(.2).has_point(Vector2(p.x, p.z)): y = maxf(y, tops[i])
+	return y
+
+func _go(f: Person, to: Vector3, v: float, dt: float) -> bool:
+	var d := Vector2(to.x - f.pos.x, to.z - f.pos.z)
+	if d.length() < .25: return false
+	f.yaw = lerp_angle(f.yaw, atan2(d.x, d.y), minf(1, dt * 8))
+	d = d.normalized() * minf(v * dt, d.length())
+	f.pos = _solve(f.pos + Vector3(d.x, 0, d.y))
+	f.pos.y = maxf(H(f.pos.x, f.pos.z), SEA - 1.0)
+	f.moving = true
+	return true
+
+func _folk(dt: float) -> void:
+	for f in people:
+		f.moving = false
+		f.running = false
+		f.fist = 0
+		f.talk = maxf(0, f.talk - dt)
+		var to := me.pos - f.pos
+		to.y = 0
+		var d := to.length()
+		if f.down > 0:
+			f.down -= dt
+			f.fall = minf(1, f.fall + dt * 4) if f.down > .5 else maxf(0, f.fall - dt * 2.5)
+			if f.down <= 0 and curse > 0:
+				if f.ph > 4: f.mad = 14
+				else: f.flee = 8
+			continue
+		f.fall = 0
+		if f.mad > 0:
+			f.mad -= dt
+			f.running = true
+			if curse <= 0 or d > 80: f.mad = 0
+			if d > 1.5:
+				_go(f, me.pos, 5.2 if f.warden else 4.3, dt)
+			else:
+				f.yaw = atan2(to.x, to.z)
+				f.fist = 1
+				f.wait -= dt
+				if f.wait <= 0 and me.swim <= 0:
+					f.wait = rng.randf_range(1.1, 1.9)
+					_hurt(8 if f.warden else 5)
+			continue
+		if f.flee > 0:
+			f.flee -= dt
+			f.running = true
+			_go(f, f.pos - to.normalized() * 6 + Vector3(sin(f.ph), 0, cos(f.ph)), 4.4, dt)
+			f.goal = f.pos
+			continue
+		if f == speaker:
+			f.yaw = lerp_angle(f.yaw, atan2(to.x, to.z), minf(1, dt * 7))
+			f.talk = maxf(f.talk, .1)
+			if d > 7: _hush()
+			continue
+		if f.wait > 0:
+			f.wait -= dt
+			continue
+		if not _go(f, f.goal, f.speed, dt):
+			var n := f.node
+			var r := rng.randi() % 5
+			if r == 0: n.z = -n.z
+			elif r == 1: n.w = -n.w
+			elif r < 4 and absi(n.x + n.z) <= 3: n = Vector4i(n.x + n.z, n.y, -n.z, n.w)
+			elif absi(n.y + n.w) <= 3: n = Vector4i(n.x, n.y + n.w, n.z, -n.w)
+			f.node = n
+			f.goal = _corner(n) + Vector3(rng.randf_range(-.8, .8), 0, rng.randf_range(-.8, .8))
+			if rng.randf() < .3: f.wait = rng.randf_range(1, 5)
+
+func _cars(dt: float) -> void:
+	for i in cars.size():
+		var c: Dictionary = cars[i]
+		var dir := Vector3(0, 0, c.d) if c.ax == 0 else Vector3(c.d, 0, 0)
+		var side := Vector3(-c.d * 2.5, 0, 0) if c.ax == 0 else Vector3(0, 0, c.d * 2.5)
+		var line := Vector3(c.k * GRID, 0, 0) if c.ax == 0 else Vector3(0, 0, c.k * GRID)
+		c.p = line + side + dir * (c.u * c.d)
+		var stop := false
+		var ahead := func(p: Vector3) -> bool:
+			var r: Vector3 = p - c.p
+			var f := r.dot(dir)
+			return f > 0 and f < 7.5 and absf(r.dot(Vector3(dir.z, 0, -dir.x))) < 1.7
+		if ahead.call(me.pos): stop = true
+		for f in people: if ahead.call(f.pos): stop = true
+		for j in cars.size(): if j != i and (cars[j].ax == c.ax or j < i) and ahead.call(cars[j].p): stop = true
+		c.v = move_toward(c.v, 0.0 if stop else c.top, dt * (16 if stop else 4))
+		c.u += c.v * dt
+		if c.u > HALF + 8: c.u = -HALF - 8
+		var r: Vector3 = me.pos - c.p
+		var fwd := r.dot(dir)
+		var lat := r.dot(Vector3(dir.z, 0, -dir.x))
+		if absf(fwd) < 2.5 and absf(lat) < 1.4 and me.pos.y < 1.4: me.pos += Vector3(dir.z, 0, -dir.x) * (1.4 * signf(lat) - lat)
+
+func _me(dt: float) -> void:
+	var k := Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)) + int(Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_LEFT)), int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W)) + int(Input.is_physical_key_pressed(KEY_DOWN)) - int(Input.is_physical_key_pressed(KEY_UP)))
+	var s := stick if stick.length() > .08 else k.limit_length(1) * (1.0 if Input.is_physical_key_pressed(KEY_SHIFT) else .62)
+	var fwd := Vector3(sin(cyaw), 0, cos(cyaw))
+	if swing > 0: s = Vector2.ZERO
+	var want := (fwd * -s.y + Vector3(-fwd.z, 0, fwd.x) * s.x)
+	var h := H(me.pos.x, me.pos.z)
+	var deep := h < SEA - 1.15
+	var v := want * (3.4 if deep and me.pos.y < SEA else 7.4)
+	vel.x = lerpf(vel.x, v.x, minf(1, dt * (9 if ground or deep else 2.5)))
+	vel.z = lerpf(vel.z, v.z, minf(1, dt * (9 if ground or deep else 2.5)))
+	if want.length() > .05: me.yaw = lerp_angle(me.yaw, atan2(want.x, want.z), minf(1, dt * 11))
+	me.pos = _solve(me.pos + Vector3(vel.x, 0, vel.z) * dt)
+	me.pos.x = clampf(me.pos.x, -395, 395)
+	me.pos.z = clampf(me.pos.z, -395, 330)
+	me.moving = Vector2(vel.x, vel.z).length() > .4
+	me.running = Vector2(vel.x, vel.z).length() > 4.6
+	if deep and me.pos.y < SEA - .2:
+		me.swim = minf(1, me.swim + dt * 4)
+		var goal := maxf(h + .7, SEA - 7.0) if dive else SEA - .34 + sin(Time.get_ticks_msec() * .002) * .07
+		me.pos.y = move_toward(me.pos.y, goal, dt * 3)
+		vel.y = 0
+		ground = false
+		if me.pos.y < SEA - 1.6:
+			breath = maxf(0, breath - dt / 25)
+			if breath <= 0: _hurt(dt * 14)
+		else: breath = minf(1, breath + dt / 2)
+	else:
+		me.swim = maxf(0, me.swim - dt * 4)
+		dive = false
+		breath = minf(1, breath + dt / 2)
+		vel.y -= 19 * dt
+		me.pos.y += vel.y * dt
+		var fl := _floor(me.pos)
+		if deep and me.pos.y < SEA and vel.y < 0: vel.y = -1
+		if me.pos.y <= fl or ground and vel.y <= 0 and me.pos.y - fl < .5:
+			me.pos.y = fl
+			vel.y = 0
+			ground = true
+		else: ground = false
+	if curse > 0:
+		curse -= dt
+		if curse <= 0:
+			level = 0
+			say_note("The curse has worn off.")
+			people = people.filter(func(q): return not q.warden)
+	elif hp < 100: hp = minf(100, hp + dt * 5)
+	swing = maxf(0, swing - dt)
+	me.fist = 1.0 if swing > 0 else 0.0
+	for q in scents:
+		if not q.got and me.pos.distance_to(q.p) < 2.4:
+			q.got = true
+			found += 1
+			say_note("%s. %s" % [String(world.scents[q.k]).capitalize(), "%d of 9." % found if found < 9 else "That is all nine. People on this street can already tell."])
+
+func _jump() -> void:
+	if me.swim > .5: dive = not dive
+	elif ground:
+		vel.y = 8.2
+		ground = false
+
+func _hit() -> void:
+	if swing > 0 or me.swim > .5: return
+	swing = .4
+	var best: Person = null
+	var bd := 2.3
+	for f in people:
+		var r := f.pos - me.pos
+		if f.down <= 0 and r.length() < bd and Vector3(sin(me.yaw), 0, cos(me.yaw)).dot(r.normalized()) > .3:
+			bd = r.length()
+			best = f
+	if not best: return
+	if best == speaker: _hush()
+	best.hp -= 1
+	best.down = 9.0 if best.hp <= 0 else 1.6
+	if best.hp <= 0: best.hp = 3
+	best.mad = 0
+	if curse <= 0: say_note("You are cursed. The people who saw it are coming.")
+	level = mini(5, level + 1)
+	curse = 18.0 + level * 9
+	var n := 0
+	for f in people:
+		if f == best or f.down > 0 or f.pos.distance_to(me.pos) > 30: continue
+		if f.ph > 4 and n < 2 + level:
+			f.mad = curse
+			n += 1
+		else: f.flee = 7
+	_shout(best)
+	if level >= 3 and people.filter(func(q): return q.warden).size() < level - 1:
+		var w := _person({"n": "A warden", "role": "warden", "love": 0})
+		w.warden = true
+		w.style = 4
+		w.cloth = Color(.16, .2, .36, 0)
+		w.hair = Color(.2, .25, .45, 0)
+		w.pos = _solve(me.pos - Vector3(sin(cyaw), 0, cos(cyaw)) * 16)
+		w.mad = curse
+		w.hp = 5
+		people.append(w)
+		say_note("The wardens are out.")
+
+func _hurt(n: float) -> void:
+	hp -= n
+	tint_red.color.a = .4
+	if hp > 0: return
+	hp = 100
+	curse = 0
+	level = 0
+	breath = 1
+	dive = false
+	people = people.filter(func(q): return not q.warden)
+	for f in people:
+		f.mad = 0
+		f.flee = 0
+	me.pos = Vector3(23, 0, 33)
+	vel = Vector3.ZERO
+	_hush()
+	say_note("You wake up by the fountain. Somebody has put a coat under your head.")
+
+# ---------- talking
+func _near() -> Person:
+	var best: Person = null
+	var bd := 4.5
+	for f in people:
+		if f.down > 0 or f.mad > 0 or f.flee > 0: continue
+		var d := f.pos.distance_to(me.pos)
+		if d < bd:
+			bd = d
+			best = f
+	return best
+
+func _talk() -> void:
+	var f := speaker if speaker and speaker.pos.distance_to(me.pos) < 5 else _near()
+	if not f:
+		say_note("Nobody is close enough.")
+		return
+	if curse > 0:
+		_shout(f)
+		return
+	speaker = f
+	f.said = (f.said + 1) % city.lines.size()
+	f.line = city.lines[f.said]
+	f.talk = 5
+	me.yaw = atan2(f.pos.x - me.pos.x, f.pos.z - me.pos.z)
+	_bubble(f)
+
+func _shout(f: Person) -> void:
+	f.line = city.curses[rng.randi() % city.curses.size()]
+	f.talk = 4
+	speaker = f
+	_bubble(f)
+	get_tree().create_timer(3.5).timeout.connect(func(): if speaker == f and curse > 0: _hush())
+
+func _bubble(f: Person) -> void:
+	b_who.text = f.info.n + (", " + f.info.role if f.info.role else "")
+	b_word.text = f.line[0]
+	b_text.text = f.line[1]
+	bubble.visible = true
+	bubble.reset_size()
+
+func _hush() -> void:
+	speaker = null
+	bubble.visible = false
+
+# ---------- drawing the things that move
+func _add(k: String, t: Transform3D, c: Color) -> void:
+	var mm: MultiMesh = live[k]
+	var i: int = count.get(k, 0)
+	if i >= mm.instance_count: return
+	mm.set_instance_transform(i, t)
+	mm.set_instance_custom_data(i, c)
+	count[k] = i + 1
+
+func _body(f: Person, t: float) -> void:
+	var U := 1.52 * f.h
+	var st := sin(t * (12.0 if f.running else 7.5) + f.ph) if f.moving else 0.0
+	var pitch := -f.fall * 1.5 + f.swim * 1.25 + (.12 if f.running else 0.0)
+	var bob := absf(st) * .025 if f.moving else sin(t * 1.6 + f.ph) * .004
+	var base := Transform3D(Basis(Vector3.UP, f.yaw) * Basis(Vector3.RIGHT, pitch) * Basis.from_scale(Vector3.ONE * U), f.pos + Vector3(0, f.fall * .18 + bob, 0))
+	if f.swim > 0: base = base.translated_local(Vector3(0, -.45 * f.swim, 0))
+	var pt := func(k: String, x: float, y: float, z: float, tilt: float, c: Color) -> void:
+		_add(k, base * Transform3D(Basis(Vector3.RIGHT, tilt), Vector3(x, y, z)), c)
+	var sw := st * (.95 if f.running else .55)
+	if f.swim > .5: sw = sin(t * 8) * .35
+	for e in [-1, 1]:
+		pt.call("leg", e * .052, .49, 0, -e * sw, f.legs)
+		var a: float = e * sw * .85
+		if f.fist > 0: a = -1.5 + sin(t * 14 + e) * .5
+		elif f.swim > .5: a = -2.4 + sin(t * 4 + e * 1.57) * .9
+		elif f.talk > 0 and e > 0: a = -.8 + sin(t * 5 + f.ph) * .35
+		elif not ground and f == me: a = -2.2
+		pt.call("arm", e * .152, .805, 0, a, f.cloth)
+		pt.call("hand", e * .152, .805 - cos(a) * .28, -sin(a) * .28, a, f.skin)
+	pt.call("coat" if f.style in [1, 3] else "jacket", 0, .49, 0, 0, f.cloth)
+	var nod := sin(t * 4 + f.ph) * .06 if f.talk > 0 else 0.0
+	nod -= f.swim * .8
+	pt.call("head", 0, .865, 0, nod, f.skin)
+	pt.call("cap" if f.style == 4 else "bun" if f.style % 2 else "hair", 0, .865, 0, nod, f.hair)
+
+func _draw_live(t: float) -> void:
+	count.clear()
+	_body(me, t)
+	for f in people: if f.pos.distance_squared_to(cam.position) < 32000: _body(f, t)
+	for c in cars:
+		var a: float = (-PI / 2 * c.d) if c.ax == 0 else (0.0 if c.d > 0 else PI)
+		_add("car", Transform3D(Basis(Vector3.UP, a), c.p), c.c)
+	for i in 4:
+		var x := -150 + i * 95
+		var b := Basis(Vector3.UP, .5)
+		_add("blades", Transform3D(b * Basis(Vector3.BACK, t * .9 + i), Vector3(x, H(x, -230) + 34, -230) + b.z * 1.6), WHITE)
+	for q in scents:
+		if q.got: continue
+		var c := Color(world.colours[q.k])
+		var g := c
+		g.a = 11
+		_add("flower", Transform3D(Basis(Vector3.UP, t * .4).scaled(Vector3.ONE * 1.5), q.p), Color(c.r, c.g, c.b, 0))
+		for i in 4: _add("ball", Transform3D(Basis.from_scale(Vector3.ONE * .16), q.p + Vector3(cos(t + i * 1.57) * .8, 1.3 + fmod(t * .6 + i * .5, 2.0), sin(t + i * 1.57) * .8)), g)
+	for k in live: live[k].visible_instance_count = count.get(k, 0)
+
+func _camera(dt: float) -> void:
+	var at := me.pos + Vector3(0, 1.62 * me.h - me.swim * .5, 0)
+	var f := Vector3(sin(cyaw) * cos(cpitch), sin(cpitch), cos(cyaw) * cos(cpitch))
+	var far := 5.0
+	var d := .8
+	while d < far:
+		var p := at - f * (d + .35)
+		var bad := p.y < H(p.x, p.z) + .3
+		for i in walls.size(): if p.y < tops[i] and walls[i].has_point(Vector2(p.x, p.z)): bad = true
+		if bad: break
+		d += .2
+	cam.position = at - f * d + Vector3(-f.z, 0, f.x).normalized() * .35
+	var wet := me.swim > .5 and me.pos.y < SEA - .9
+	if wet: cam.position.y = minf(cam.position.y, SEA - .3)
+	if wet != was_wet:
+		was_wet = wet
+		sky_t = 0
+	cam.look_at(at + f * 6)
+	# the nearest street lamps are the ones that really shine
+	if lights[0].light_energy > .05 and lamp_due:
+		var l := lamps.duplicate()
+		l.sort_custom(func(a, b): return a.distance_squared_to(at + f * 8) < b.distance_squared_to(at + f * 8))
+		for i in lights.size(): if i < l.size(): lights[i].position = l[i]
+	lamp_due = false
+	for l in lights: l.visible = l.light_energy > .05
+
+func _process(dt: float) -> void:
+	dt = minf(dt, .05)
+	var t := Time.get_ticks_msec() / 1000.0
+	_me(dt)
+	_folk(dt)
+	_cars(dt)
+	_camera(dt)
+	_sky(dt)
+	_draw_live(t)
+	_hud_step(dt)
+	# a slow phone gets a softer picture, then no shadows, and keeps its speed
+	slow = lerpf(slow, 1.0 if Performance.get_monitor(Performance.TIME_FPS) < 27 else 0.0, dt * .35)
+	if slow > .8 and t > 8:
+		slow = 0
+		if get_viewport().scaling_3d_scale > .6: get_viewport().scaling_3d_scale -= .2
+		elif strong:
+			strong = false
+			sun.shadow_enabled = false
+
+# ---------- what is on the glass
+func _box(c: Color, r := 22) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	s.set_corner_radius_all(r)
+	s.anti_aliasing = true
+	s.content_margin_left = 14; s.content_margin_right = 14; s.content_margin_top = 9; s.content_margin_bottom = 9
+	return s
+
+func _label(size: int, c := Color.WHITE) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", c)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+func _hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	ui = Control.new()
+	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(ui)
+	tint_red = ColorRect.new()
+	tint_red.color = Color(.7, .05, .25, 0)
+	tint_red.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tint_red.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(tint_red)
+	for b in [["back", "Planet"], ["next", "Next city"], ["talk", "Talk"], ["hit", "Hit"], ["jump", "Jump"]]:
+		var p := Panel.new()
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var dark: bool = b[0] in ["back", "next"]
+		p.add_theme_stylebox_override("panel", _box(Color(.11, .06, .1, .8) if dark else Color(1, 1, 1, .92), 26 if dark else 36))
+		p.size = Vector2(96, 46) if dark else Vector2(74, 74)
+		var l := _label(16, Color.WHITE if dark else Color(.11, .06, .1))
+		l.text = b[1]
+		l.set_anchors_preset(Control.PRESET_FULL_RECT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		p.add_child(l)
+		ui.add_child(p)
+		buttons[b[0]] = p
+	status = _label(15)
+	status.add_theme_stylebox_override("normal", _box(Color(.11, .06, .1, .62), 16))
+	status.position = Vector2(12, 66)
+	ui.add_child(status)
+	note = _label(16)
+	note.add_theme_stylebox_override("normal", _box(Color(.11, .06, .1, .88), 16))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.position = Vector2(12, 112)
+	ui.add_child(note)
+	bubble = PanelContainer.new()
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bubble.add_theme_stylebox_override("panel", _box(Color(1, .95, .92, .97), 18))
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 2)
+	bubble.add_child(v)
+	b_who = _label(14, Color(.42, .3, .38))
+	b_word = _label(20, Color(.11, .06, .1))
+	b_text = _label(16, Color(.11, .06, .1))
+	for l in [b_who, b_word, b_text]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 262
+		v.add_child(l)
+	bubble.visible = false
+	ui.add_child(bubble)
+	pad = Panel.new()
+	knob = Panel.new()
+	for p in [[pad, 116, Color(1, 1, 1, .18)], [knob, 54, Color(1, 1, 1, .75)]]:
+		p[0].size = Vector2(p[1], p[1])
+		p[0].mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p[0].add_theme_stylebox_override("panel", _box(p[2], 60))
+		ui.add_child(p[0])
+
+func say_note(x: String) -> void:
+	note.text = x
+	note_t = 6
+	note.visible = true
+
+func _hud_step(dt: float) -> void:
+	var s := ui.size
+	buttons.back.position = Vector2(12, 12)
+	buttons.next.position = Vector2(s.x - 108, 12)
+	buttons.jump.position = Vector2(s.x - 90, s.y - 108)
+	buttons.hit.position = Vector2(s.x - 172, s.y - 92)
+	buttons.talk.position = Vector2(s.x - 90, s.y - 192)
+	buttons.jump.get_child(0).text = ("Come up" if dive else "Dive") if me.swim > .5 else "Jump"
+	buttons.talk.modulate.a = 1.0 if speaker or _near() else .45
+	var home := Vector2(76, s.y - 92)
+	var c := stick_at if stick_id >= 0 else home
+	pad.position = c - pad.size / 2
+	knob.position = c + stick * 44 - knob.size / 2
+	pad.modulate.a = 1.0 if stick_id >= 0 else .7
+	knob.modulate.a = pad.modulate.a
+	note.size = Vector2(minf(s.x - 24, 420), 0)
+	note_t -= dt
+	if note_t < 0: note.visible = false
+	tint_red.color.a = maxf(0, tint_red.color.a - dt)
+	var near := 1e9
+	for q in scents: if not q.got: near = minf(near, me.pos.distance_to(q.p))
+	var x := "%d of 9 scents" % found
+	if found < 9: x += ", next %d m" % int(near)
+	if hp < 100: x += "   Health %d" % int(hp)
+	if breath < 1: x += "   Breath %d" % int(breath * 100)
+	if curse > 0: x += "   Cursed %d s" % int(curse)
+	if status.text != x:
+		status.text = x
+		status.reset_size()
+	if speaker:
+		var p := speaker.pos + Vector3(0, 2.05 * speaker.h, 0)
+		if cam.is_position_behind(p): bubble.position = Vector2(12, s.y * .3)
+		else:
+			var q := cam.unproject_position(p)
+			bubble.position = Vector2(clampf(q.x - bubble.size.x / 2, 12, maxf(12, s.x - bubble.size.x - 12)), clampf(q.y - bubble.size.y, 160, s.y - 330))
+
+func _press(k: String) -> void:
+	match k:
+		"jump": _jump()
+		"hit": _hit()
+		"talk": _talk()
+		"next":
+			ci = (ci + 1) % world.cities.size()
+			_hush()
+			_city()
+		"back":
+			if OS.has_feature("web"): JavaScriptBridge.eval("location.href='../'")
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			for k in buttons:
+				if Rect2(buttons[k].position, buttons[k].size).grow(5).has_point(e.position):
+					_press(k)
+					return
+			if e.position.x < ui.size.x * .45 and e.position.y > ui.size.y * .35 and stick_id < 0:
+				stick_id = e.index
+				stick_at = e.position
+				stick = Vector2.ZERO
+			elif look_id < 0:
+				look_id = e.index
+				look_moved = 0
+		elif e.index == stick_id:
+			stick_id = -1
+			stick = Vector2.ZERO
+		elif e.index == look_id:
+			look_id = -1
+			if look_moved < 8 and speaker and curse <= 0: _hush()
+	elif e is InputEventScreenDrag:
+		if e.index == stick_id: stick = ((e.position - stick_at) / 48.0).limit_length(1)
+		elif e.index == look_id:
+			look_moved += e.relative.length()
+			cyaw -= e.relative.x * .0062
+			cpitch = clampf(cpitch - e.relative.y * .0045, -1.1, .7)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_SPACE: _jump()
+			KEY_F: _hit()
+			KEY_E: _talk()
