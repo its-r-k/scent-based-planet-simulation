@@ -173,7 +173,7 @@ function fill(){hush();const c=culAt(gp),pop=popAt(gp),now=Y>=10000&&S,G=c<0?nul
  Ground.folk=folk}
 function folkStep(dt,t){const P=Ground.pos;for(const f of folk){f.cool-=dt;const turn=(x,z)=>{let d=Math.atan2(x-f.x,z-f.z)-f.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));f.yaw+=d*Math.min(1,dt*6);return Math.abs(d)};f.talk=0;
   const go=(x,z,v)=>{const d=Math.hypot(x-f.x,z-f.z);turn(x,z);const nx=f.x+(x-f.x)/d*v*dt,nz=f.z+(z-f.z)/d*v*dt;if(d<.4||!Ground.clear(nx,nz,.2)){f.mv=0;return false}f.x=nx;f.z=nz;f.mv=1;return true};
-  if(f===who){f.talk=t<talkUntil?1:0;const d=Math.hypot(P.x-f.x,P.z-f.z);if(d>4)go(P.x,P.z,2.6);else{f.mv=0;turn(P.x,P.z)}Ground.face(f.x,f.z,Math.min(1,dt*4),innerWidth<900?-.40:-.12);continue}
+  if(f===who){f.talk=t<talkUntil?1:0;const d=Math.hypot(P.x-f.x,P.z-f.z);if(d>4)go(P.x,P.z,2.6);else{f.mv=0;turn(P.x,P.z)}Ground.face(f.x,f.z,Math.min(1,dt*4),innerWidth<900?-.5:-.12);continue}
   if(f.pair){const o=f.pair;f.mv=0;turn(o.x,o.z);f.tt-=dt;f.talk=f.lead?f.tt>4:f.tt<=4;if(f.tt<=0||o===who){f.pair=null;f.cool=6+Math.random()*10;f.wait=0;f.line=null;if(o===who){o.pair=null;o.line=null}}continue}
   if(f.wait>0){f.wait-=dt;f.mv=0;if(f.wait<=0){const near=Math.random()<.6&&folk.find(q=>q!==f&&q!==who&&!q.pair&&q.cool<0&&Math.hypot(q.x-f.x,q.z-f.z)<26);const A=Math.random()*6.283,R=5+Math.random()*16;f.tx=near?near.x:f.x+Math.cos(A)*R;f.tz=near?near.z:f.z+Math.sin(A)*R}}
   else if(!go(f.tx,f.tz,f.kid?1.9:1.15))f.wait=1+Math.random()*5;
