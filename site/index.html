@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mivang, a world of scent</title>
+<meta name="claude:search" content="An explorable simulated planet with 10,000 years of invented history, where scent is the most precious thing. Spin the globe, drag through time, walk through towns, read wars and legends, hear invented languages, and decode radio signals from peoples who keep learning. A fantasy world atlas and living civilisation simulator with drifting coloured scent on a 3D globe.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caudex:ital,wght@0,400;0,700;1,400&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css"></head>
+<body>
+<canvas id="gl"></canvas><canvas id="ov" aria-label="Globe of Mivang. Drag to turn, pinch to zoom, tap a place."></canvas>
+<header id="top"><div><h1>Mivang</h1><p id="when"></p></div><nav><button id="b-search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button><button id="b-help" aria-label="About this world"><svg viewBox="0 0 24 24"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.1c-1 .5-1.5 1.1-1.5 2.4M12 18.5v.1"/></svg></button></nav></header>
+<div id="tour" hidden></div>
+<div id="zoom"><button id="z-in" aria-label="Zoom in">+</button><button id="z-out" aria-label="Zoom out">−</button></div>
+<div id="dock">
+ <p id="tick" aria-live="polite"></p>
+ <div id="layers" role="radiogroup" aria-label="What the map shows"></div>
+ <div id="time"><button id="play" aria-label="Play history"></button><div id="track"><canvas id="stream" aria-hidden="true"></canvas><input id="year" type="range" min="0" max="10000" step="10" value="10000" aria-label="Year"></div></div>
+ <nav id="tabs"></nav>
+</div>
+<section id="sheet" hidden aria-label="Details"><div id="grip"><i></i></div><div id="bar"><button id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7"/></svg></button><h2 id="stitle"></h2><button id="shut" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="body" tabindex="-1"></div></section>
+<div id="gnd" hidden><button id="g-out">Back to the sky</button><div id="g-cap"></div><button id="g-walk" aria-label="Hold to walk">Hold to walk</button></div>
+<div id="load"><h2>Mivang</h2><p id="lt">In Ngunlun, the word for breath.</p><div><i id="lb"></i></div><p id="lp">Unsealing the jar</p></div>
+<script src="lang.js"></script><script src="living.js"></script><script src="globe.js"></script><script src="ground.js"></script><script src="app.js"></script>
+</body></html>
