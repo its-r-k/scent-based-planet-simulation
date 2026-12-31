@@ -21,7 +21,11 @@ There is nothing to build and there are no dependencies.
 
 After that the world lives eight years every night. New signals go out at `signals/feed.xml` (any feed reader can listen) and `signals/signals.json`, which holds the raw pulses for anyone who wants to decode them.
 
-What you send from the page stays in your own browser; it does not reach this copy of the world.
+## Write to them
+
+On the Signals page, teach a word, write or draw something, then choose *Send it to the shared world too*. That opens a GitHub issue titled "To Mivang". The workflow hands it to the simulation, somebody who lives there answers in a comment, and the issue is closed. Taught words and letters really do change the shared world. Without that step, what you send stays in your own browser.
+
+In any inhabited place, *Go in and meet people* puts you in the street, where people talk to each other and to you. Their answers are read out of the record for that place and year.
 
 ## Rebuild the planet
 
