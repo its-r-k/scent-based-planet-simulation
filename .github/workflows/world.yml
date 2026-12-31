@@ -17,23 +17,14 @@ jobs:
         with: { ref: main }
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - name: Letters arrive from Earth
+      - name: The world moves
         if: github.event_name != 'push'
-        run: node living/earth.js read
-      - name: Eight years pass
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: node living/step.js 96
-      - name: Transmit
-        if: github.event_name != 'push'
-        run: |
-          node living/step.js 0
-          git config user.name "Mivang"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data/living.json site/data/earth.json site/signals living/sent.json
-          git diff --cached --quiet || { git commit -m "Time passes on Mivang" && git push; }
+        run: ./living/night.sh "${{ github.event_name }}"
       - name: Somebody writes back
         if: github.event_name != 'push'
         run: node living/earth.js answer
+      - name: Put the newest signals on air
+        run: cd src/transmit && go run . ../../site/signals/signals.json ../../site/signals
       - uses: actions/upload-pages-artifact@v5
         with: { path: site }
       - id: d

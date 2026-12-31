@@ -2,3 +2,6 @@ __pycache__/
 *.npz
 node_modules/
 living/replies.json
+site/signals/*.wav
+src/ideas/target/
+src/ideas/Cargo.lock

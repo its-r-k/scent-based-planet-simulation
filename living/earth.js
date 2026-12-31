@@ -16,7 +16,7 @@ function reply(S,W,m,n){const r=Lang.rng(n*7919+S.t),p=r.pick(S.ppl),civ=S.civs[
 const back=(S,r)=>{const M=S.txt;let s='^^',o='';for(let i=0;i<22;i++){const d=M[s];if(!d)break;const ks=Object.keys(d),c=r.w(ks,ks.map(k=>d[k]));if(c==='$')break;o+=c;s=(s+c).slice(-2)}return o.replace(/[^\p{L} ]/gu,'').trim()};
 module.exports={parse,reply};
 if(require.main===module){const mode=process.argv[2],R=process.env.GITHUB_REPOSITORY;
- if(mode==='read'){require(D+'/lang.js');require(D+'/living.js');const read=f=>JSON.parse(fs.readFileSync(D+f,'utf8')),W=read('/data/world.json'),S=read('/data/living.json'),E=read('/data/earth.json');
+ if(mode==='read'){require(D+'/lang.js');require(D+'/mind.js');require(D+'/living.js');const read=f=>JSON.parse(fs.readFileSync(D+f,'utf8')),W=read('/data/world.json'),S=read('/data/living.json'),E=read('/data/earth.json');
   const L=JSON.parse(gh(['issue','list','-R',R,'--state','open','--limit','50','--json','number,title,body,author'])).filter(i=>/^to mivang/i.test(i.title)).sort((a,b)=>a.number-b.number),who={},out=[];
   for(const i of L){if(out.length>=MAX)break;if(who[i.author.login]>2)continue;who[i.author.login]=(who[i.author.login]||0)+1;const m=parse(i.body);out.push(m?reply(S,W,m,i.number):{n:i.number,empty:1})}
   if(out.length){Living.tick(S,W);Living.tick(S,W);const r=Lang.rng(S.t);for(const o of out)if(o.k==='text')o.back=back(S,r);fs.writeFileSync(D+'/data/living.json',JSON.stringify(S));fs.writeFileSync(D+'/data/earth.json',JSON.stringify([...E,...out.filter(o=>!o.empty).map(({back,...o})=>o)].slice(-40)))}

@@ -1,45 +1,66 @@
-# Mivang
+# Mivang: a planet where scent is everything
 
-A simulated planet with 10,000 years of history, in a world where scent is the most precious thing there is. Open it on a phone.
+**[Open it in your browser](https://its-r-k.github.io/scent-based-planet-simulation/)**. It is made for a phone and works on a computer.
 
-- **Planet**: drifting plates, erosion, winds, rain, 1,757 drawn rivers.
-- **History**: 45 languages with regular sound change, 661 wars, 333 realms, 16 faiths, and legends that wear down as they are retold.
-- **Living age**: eight peoples keep going after year 10,000. They evolve programs by trial and error, learn whom to trust, build a shared radio language, and transmit pictures. You can answer.
+![The globe of Mivang with coloured scents blowing across it](docs/globe.png) ![Talking to someone in the street](docs/street.png)
 
-## Run it
+Mivang is a made-up planet that was simulated, not drawn. Its continents drifted into place, its rivers cut their own valleys, and its people went through 10,000 years of history. Nine scents are the most valuable things in the world, so people fight over them, tax them, fake them and lose them for good.
+
+## What you can do
+
+- **Look around.** Spin the globe, drag through time, and switch between scents, realms, languages, faiths, climate and ideas.
+- **Go in and meet people.** Pick any inhabited place in any year and walk into the street. People talk to each other there. Tap one to talk to them.
+- **Change someone's mind.** People have opinions, goals and memories, and they ask you things too. What you answer can win them round, and they pass it on.
+- **Decode their radio.** After year 10,000 eight peoples send pictures into space as pulses. Find the right width and the picture appears.
+- **Write to them.** See below.
+
+## Write to the shared world
+
+On the **Signals** page, choose **Write to them**, make a word, a letter or a drawing, then **Send it to the shared world too**. This opens a GitHub issue. Somebody who lives on Mivang answers it in a comment, usually within a few minutes, and your message becomes part of the world everyone sees.
+
+Issues are public, so do not put anything private in one.
+
+## How the living part works
+
+The world moves forward eight years every night in a GitHub Action. In that time its 48 named people work, rest, talk and think, and nobody writes down in advance what they will conclude:
+
+- **Minds:** opinions shift when people argue or weigh one belief against another. Children take after somebody, with changes.
+- **Programs:** each people breeds small programs by trial and error to answer sums.
+- **Trust:** they learn whom to trade with from being treated well or cheated.
+- **Language:** a shared radio language forms because people keep the words that were understood.
+
+They are simple simulated minds, not conscious ones. Their sentences are assembled from phrases that were written by hand; which one they believe, and why, comes from the simulation.
+
+New signals are published as a [feed](https://its-r-k.github.io/scent-based-planet-simulation/signals/feed.xml), as [data](https://its-r-k.github.io/scent-based-planet-simulation/signals/signals.json) and as [sound](https://its-r-k.github.io/scent-based-planet-simulation/signals/latest.wav).
+
+## Run it yourself
 
 ```
-cd site && python3 -m http.server
+git clone https://github.com/its-r-k/scent-based-planet-simulation
+cd scent-based-planet-simulation/site
+python3 -m http.server
 ```
 
-There is nothing to build and there are no dependencies.
+Then open http://localhost:8000. There is nothing to install.
 
-## Put it on the web
+## What is in here
 
-1. In **Settings → Pages**, set the source to **GitHub Actions**.
-2. Run the workflow *Keep the world going* once.
+| Folder | What it does | Written in |
+|---|---|---|
+| `site/` | The page | HTML, CSS, JavaScript |
+| `src/mind.ts` | How people think | TypeScript |
+| `src/ideas/` | How opinions spread across the map | Rust, compiled to WebAssembly |
+| `src/receiver/` | Finds the picture hidden in a signal | C++, compiled to WebAssembly |
+| `src/transmit/` | Turns signals into sound | Go |
+| `sim/` | Made the planet and its history | Python, JavaScript |
+| `living/` | Moves the world on each night and answers letters | Shell, JavaScript |
 
-After that the world lives eight years every night. New signals go out at `signals/feed.xml` (any feed reader can listen) and `signals/signals.json`, which holds the raw pulses for anyone who wants to decode them.
+After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`.
 
-## Write to them
-
-On the Signals page, teach a word, write or draw something, then choose *Send it to the shared world too*. That opens a GitHub issue titled "To Mivang". The workflow hands it to the simulation, somebody who lives there answers in a comment, and the issue is closed. Taught words and letters really do change the shared world. Without that step, what you send stays in your own browser.
-
-In any inhabited place, *Go in and meet people* puts you in the street, where people talk to each other and to you. Their answers are read out of the record for that place and year.
-
-## Rebuild the planet
-
-Python 3 with `numba scipy numpy pillow`, Node, and `espeak-ng` plus `ffmpeg` for the voices. Intermediate files go to `/tmp`.
+To make the planet again from nothing, you need Python with `numba scipy numpy pillow`, plus `espeak-ng` and `ffmpeg` for the voices:
 
 ```
 cd sim
 python3 planet.py 3 && python3 bake.py
-node history.js 11 && node export.js 11
-node voices.js && node prelive.js 2
+node export.js 11 && node voices.js && node prelive.js 2
 ```
-
-The page loads two fonts from Google Fonts. The code in `site/` is plain JavaScript and WebGL 2.
-
-## What is simplified
-
-Climate has two seasons and no ocean currents. Inventions arrive on a paced curve; who makes them, and what follows, is not planned. Event sentences are assembled from templates that describe what the simulation did, and the legend retellings draw on hand-written lines.

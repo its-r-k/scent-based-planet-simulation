@@ -125,8 +125,13 @@ function tick(S,W){const r=rng(1);r.set(S.rs);S.t++;
  S.civs.forEach((c,i)=>study(S,i,r,3));for(let k=0;k<9;k++)meet(S,W,r);
  for(const m of S.inbox.filter(m=>m.at<=S.t))hear(S,W,r,m);S.inbox=S.inbox.filter(m=>m.at>S.t);
  if(S.t%7===3)transmit(S,W,r,r.int(S.civs.length));
- for(let i=0;i<S.ppl.length;i++){const p=S.ppl[i];if(S.t>=p.d){const c=born(S,p.v,r,W,p);S.ppl[i]=c;note(S,'life',`${p.n}, ${p.role} of ${S.civs[p.v].n}, dies aged ${Math.floor((S.t-p.b)/12)}. The jar goes to ${c.n}, who inherits most of the words and a little of the mistrust.`,{c:p.v,a:c.id})}}
- S.rs=r.state()}
+ for(let i=0;i<S.ppl.length;i++){const p=S.ppl[i];if(S.t>=p.d){const c=born(S,p.v,r,W,p);if(p.m&&typeof Mind!=='undefined')c.m=Mind.make(r,10000+S.t/12,p.m);S.ppl[i]=c;note(S,'life',`${p.n}, ${p.role} of ${S.civs[p.v].n}, dies aged ${Math.floor((S.t-p.b)/12)}. The jar goes to ${c.n}, who inherits most of the words and a little of the mistrust.`,{c:p.v,a:c.id})}}
+ think(S,r);S.rs=r.state()}
+// everybody lives a month: works, rests, talks, or sits and thinks
+function think(S,r){if(typeof Mind==='undefined')return;const y=10000+S.t/12;for(const p of S.ppl)if(!p.m)p.m=Mind.make(r,y);let told=0;
+ for(const p of S.ppl){const near=S.ppl.filter(q=>q!==p&&(q.v===p.v||r()<.12)),o=near.length?r.pick(near):null,s=Mind.step(p.m,r,S.t,o),by=q=>`${p.n}, ${p.role} of ${S.civs[p.v].n},`;
+  if(s.a===1&&o){const c=Mind.converse(p.m,o.m,r,S.t,p.n,o.n);if(c&&c.res==='turn'&&told++<1)note(S,'mind',`${p.n} talks ${o.n} of ${S.civs[o.v].n} round. ${o.n} now says: “${Mind.side(c.i,o.m.op[c.i][0])}”`,{a:o.id})}
+  else if(s.ev&&told<2&&(s.ev.k==='did'||r()<.4)){told++;note(S,'mind',s.ev.k==='did'?`${by()} is done. “${Mind.GOAL[s.ev.i][2]}”`:`${by()} has thought it over alone, and changed sides. “${Mind.side(s.ev.i,p.m.op[s.ev.i][0])}”`,{a:p.id})}}}
 // measures
 function agree(S,k){const c={};for(const p of S.ppl){const w=best(p.wd[k]);c[w]=(c[w]||0)+1}const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);return{w:e[0][0],p:e[0][1]/S.ppl.length,all:e}}
 function trust(S,a,b){let s=0,n=0;for(const p of S.ppl)if(p.v===a&&p.q[b]){n++;s+=p.q[b][0]>=p.q[b][1]?1:0}return n?s/n:null}

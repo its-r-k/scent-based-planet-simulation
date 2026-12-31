@@ -1,0 +1,1 @@
+{ "compilerOptions": { "target": "ES2022", "module": "none", "lib": ["ES2022"], "types": [], "strict": true, "noImplicitAny": true, "strictNullChecks": true, "outDir": "../site", "rootDir": ".", "alwaysStrict": false, "ignoreDeprecations": "6.0" }, "files": ["mind.ts"] }
