@@ -1,8 +1,8 @@
 // Moves the living age forward and transmits whatever was sent: node living/step.js [months]
 const fs=require('fs'),path=require('path'),D=path.join(__dirname,'../site');
-require(D+'/lang.js');require(D+'/mind.js');require(D+'/living.js');
+require(D+'/lang.js');require(D+'/mind.js');require(D+'/society.js');require(D+'/living.js');
 const read=f=>JSON.parse(fs.readFileSync(D+f,'utf8')),W=read('/data/world.json'),S=read('/data/living.json');
-const months=+(process.argv[2]??96);
+const months=+(process.argv[2]??60);
 for(let i=0;i<months;i++)Living.tick(S,W);
 fs.writeFileSync(D+'/data/living.json',JSON.stringify(S));
 const [own,repo]=(process.env.GITHUB_REPOSITORY||'you/mivang').split('/'),base=process.env.SITE_URL||`https://${own}.github.io/${repo}/`;

@@ -11,6 +11,10 @@ Mivang is a made-up planet that was simulated, not drawn. Its continents drifted
 - **Look around.** Spin the globe, drag through time, and switch between scents, realms, languages, faiths, climate and ideas.
 - **Go in and meet people.** Pick any inhabited place in any year and walk into the street. People talk to each other there. Tap one to talk to them.
 - **Change someone's mind.** People have opinions, goals and memories, and they ask you things too. What you answer can win them round, and they pass it on.
+- **Live there.** Build a home block by block, gather and trade scents, open a shop, marry, raise children, go to the yearly fair, swim and dive. The other people have purses, jobs and shops of their own.
+- **Behave, or do not.** If you hit somebody you are cursed. Flowers wilt in your hand, the people who saw it chase you, and wardens come if you go on. Run, wait, or pay and say sorry.
+- **Die, and come back.** When you die you can only watch from the sky for an hour of real time. After that you wake up as one of your descendants, who inherits what you had.
+- **Read the news.** There are elections, inventions, wars, famines, a warming climate and a scent exchange where you can buy shares.
 - **Decode their radio.** After year 10,000 eight peoples send pictures into space as pulses. Find the right width and the picture appears.
 - **Write to them.** See below.
 
@@ -22,14 +26,17 @@ Issues are public, so do not put anything private in one.
 
 ## How the living part works
 
-The world moves forward eight years every night in a GitHub Action. In that time its 48 named people work, rest, talk and think, and nobody writes down in advance what they will conclude:
+One day on Earth is five years on Mivang. The shared world moves forward five years every night in a GitHub Action, and your own copy keeps the same pace on your device. In that time its 48 named people work, rest, talk and think, and nobody writes down in advance what they will conclude:
 
 - **Minds:** opinions shift when people argue or weigh one belief against another. Children take after somebody, with changes.
 - **Programs:** each people breeds small programs by trial and error to answer sums.
 - **Trust:** they learn whom to trade with from being treated well or cheated.
+- **Money:** they earn, tax, open shops, buy shares, vote, and spread inventions. Workshops warm the air, and warm years kill harvests.
 - **Language:** a shared radio language forms because people keep the words that were understood.
 
 They are simple simulated minds, not conscious ones. Their sentences are assembled from phrases that were written by hand; which one they believe, and why, comes from the simulation.
+
+Your own life is saved in your browser, not on GitHub. To move it to another device, save it to a file under **Your life** and open that file there.
 
 New signals are published as a [feed](https://its-r-k.github.io/scent-based-planet-simulation/signals/feed.xml), as [data](https://its-r-k.github.io/scent-based-planet-simulation/signals/signals.json) and as [sound](https://its-r-k.github.io/scent-based-planet-simulation/signals/latest.wav).
 
@@ -48,6 +55,7 @@ Then open http://localhost:8000. There is nothing to install.
 | Folder | What it does | Written in |
 |---|---|---|
 | `site/` | The page | HTML, CSS, JavaScript |
+| `src/models/` | The trees, cars, lamps, clothes, faces and textures | Python, in Blender |
 | `src/mind.ts` | How people think | TypeScript |
 | `src/ideas/` | How opinions spread across the map | Rust, compiled to WebAssembly |
 | `src/receiver/` | Finds the picture hidden in a signal | C++, compiled to WebAssembly |
@@ -55,7 +63,7 @@ Then open http://localhost:8000. There is nothing to install.
 | `sim/` | Made the planet and its history | Python, JavaScript |
 | `living/` | Moves the world on each night and answers letters | Shell, JavaScript |
 
-After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`.
+After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`. The models are only rebuilt by hand: `python3 src/models/make.py`, with Blender's `bpy` package.
 
 To make the planet again from nothing, you need Python with `numba scipy numpy pillow`, plus `espeak-ng` and `ffmpeg` for the voices:
 

@@ -67,7 +67,7 @@ function init(canvas,over,world,wind,img){W=world;cv=canvas;ov=over;cx=ov.getCon
  wf=wind;controls();resize()}
 function setLUT(a){gl.bindTexture(gl.TEXTURE_2D,lut);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W.n+1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,a);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);dirty=true}
 let pad={l:0,r:0,t:0,b:0};
-function resize(){dpr=Math.min(2,devicePixelRatio||1);const w=cv.clientWidth,h=cv.clientHeight;for(const c of[cv,ov]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}place()}
+let Q_=1;function resize(){dpr=Math.min(2,devicePixelRatio||1);const w=cv.clientWidth,h=cv.clientHeight;cv.width=Math.round(w*dpr*Q_);cv.height=Math.round(h*dpr*Q_);ov.width=Math.round(w*dpr);ov.height=Math.round(h*dpr);place()}
 function place(){const w=cv.clientWidth-pad.l-pad.r,h=cv.clientHeight-pad.t-pad.b;cxp=pad.l+w/2;cyp=pad.t+h/2;R=Math.min(w*.47,h*.47)*V.z;dirty=true}
 const setPad=p=>{pad={...pad,...p};place()};
 // ---------- drifting scent
@@ -106,5 +106,5 @@ function controls(){const ps=new Map();let last=0,vx=0,vy=0,pd=0,t0=0,sx=0,sy=0,
  const up=e=>{if(!ps.delete(e.pointerId))return;pd=0;if(ps.size)return;if(moved<9&&e.type==='pointerup'&&e.timeStamp-t0<450){const r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,g=unproject(x,y);if(e.timeStamp-lastTap<300&&g){lastTap=0;go(g[0],g[1],zc(V.z*2.2),500)}else{lastTap=e.timeStamp;if(g)onTap(g[0],g[1],provAt(g[0],g[1]))}}else if(e.timeStamp-last<60&&!raf)raf=requestAnimationFrame(spin)};
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('wheel',e=>{e.preventDefault();V.tl=null;V.z=zc(V.z*Math.exp(-e.deltaY*.0014));place()},{passive:false});
  el.tabIndex=0;el.addEventListener('keydown',e=>{const s=8/V.z,m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,s],ArrowDown:[0,-s]}[e.key];if(m){V.lon+=m[0];V.lat=Math.max(-88,Math.min(88,V.lat+m[1]));place();e.preventDefault()}else if(e.key==='+'||e.key==='=')go(V.lon,V.lat,zc(V.z*1.5),250);else if(e.key==='-')go(V.lon,V.lat,zc(V.z/1.5),250)})}
-return{init,resize,place,setPad,setLUT,setMode:m=>{mode=m;dirty=true},setLabels:l=>{labels=l;dirty=true},setSources,step,draw,go,project,provAt,windAt,V,zoom:f=>go(V.lon,V.lat,zc(V.z*f),280),set onTap(f){onTap=f},set mark(m){mark=m;dirty=true},get gl(){return gl},prog,pixels,get dirty(){return dirty},clean(){dirty=false}}
+return{init,resize,get q(){return Q_},set q(v){Q_=v;dirty=true},place,setPad,setLUT,setMode:m=>{mode=m;dirty=true},setLabels:l=>{labels=l;dirty=true},setSources,step,draw,go,project,provAt,windAt,V,zoom:f=>go(V.lon,V.lat,zc(V.z*f),280),set onTap(f){onTap=f},set mark(m){mark=m;dirty=true},get gl(){return gl},prog,pixels,get dirty(){return dirty},clean(){dirty=false}}
 })();
