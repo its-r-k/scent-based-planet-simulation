@@ -14,7 +14,8 @@ Mivang is a made-up planet that was simulated, not drawn. Its continents drifted
 - **Live there.** Build a home block by block, gather and trade scents, open a shop, marry, raise children, go to the yearly fair, swim and dive. The other people have purses, jobs and shops of their own.
 - **Behave, or do not.** If you hit somebody you are cursed. Flowers wilt in your hand, the people who saw it chase you, and wardens come if you go on. Run, wait, or pay and say sorry.
 - **Die, and come back.** When you die you can only watch from the sky for an hour of real time. After that you wake up as one of your descendants, who inherits what you had.
-- **Walk a capital in 3D.** Eight capitals open in [a bigger 3D version](https://its-r-k.github.io/scent-based-planet-simulation/3d/), with shadows, traffic, day and night, and nine hidden scents. It is about 10 MB.
+- **Walk a capital in 3D.** Eight capitals open in [a bigger 3D version](https://its-r-k.github.io/scent-based-planet-simulation/3d/), with shadows, traffic, day and night, and nine hidden scents. It is about 12 MB.
+- **Nine people with looks of their own.** In the 3D capitals you can play as a lantern keeper, an old warrior, a forager, a climber, a retired soldier or a drone pilot. Each has a trick: the climber goes up walls, and the drone points to the nearest scent. A mechanic, an inspector and a barista work in town and will do you a favour. All nine also walk the streets of the main world.
 - **Read the news.** There are elections, inventions, wars, famines, a warming climate and a scent exchange where you can buy shares.
 - **Decode their radio.** After year 10,000 eight peoples send pictures into space as pulses. Find the right width and the picture appears.
 - **Write to them.** See below.
@@ -57,7 +58,7 @@ Then open http://localhost:8000. There is nothing to install.
 |---|---|---|
 | `site/` | The page | HTML, CSS, JavaScript |
 | `godot/` | The 3D capitals | GDScript, with Godot 4.6 |
-| `src/models/` | The trees, cars, lamps, clothes, faces and textures | Python, in Blender |
+| `src/models/` | The trees, cars, lamps, clothes, faces, textures and the nine characters | Python, in Blender |
 | `src/mind.ts` | How people think | TypeScript |
 | `src/ideas/` | How opinions spread across the map | Rust, compiled to WebAssembly |
 | `src/receiver/` | Finds the picture hidden in a signal | C++, compiled to WebAssembly |
@@ -65,7 +66,7 @@ Then open http://localhost:8000. There is nothing to install.
 | `sim/` | Made the planet and its history | Python, JavaScript |
 | `living/` | Moves the world on each night and answers letters | Shell, JavaScript |
 
-After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`. The models are only rebuilt by hand: `python3 src/models/make.py`, with Blender's `bpy` package. `godot/build.sh` rebuilds `site/3d`, and needs Godot 4.6 with its web export templates.
+After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`. The models are only rebuilt by hand: `python3 src/models/make.py` and `python3 src/models/heroes.py`, with Blender's `bpy` package. `godot/build.sh` rebuilds `site/3d`, and needs Godot 4.6 with its web export templates.
 
 To make the planet again from nothing, you need Python with `numba scipy numpy pillow`, plus `espeak-ng` and `ffmpeg` for the voices:
 

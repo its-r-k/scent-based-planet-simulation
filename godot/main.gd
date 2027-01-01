@@ -40,6 +40,8 @@ class Person:
 	var said := 0
 	var warden := false
 	var swim := 0.0
+	var hero := ""
+	var perk := 0.0
 
 var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
@@ -99,6 +101,18 @@ var tint_red: ColorRect
 var swing := 0.0
 var slow := 0.0
 var strong := true
+var who := "a"
+var picking := false
+var picks := {}
+var aim_to: Person
+var shots := []
+var puffs := []
+var drone := Vector3.ZERO
+var drone_to: Person
+var torch: OmniLight3D
+var spring := 0.0
+var quick := 0.0
+const PLAY := ["a", "b", "c", "d", "e", "f", ""]
 
 func _ready() -> void:
 	noise.seed = 7
@@ -112,6 +126,9 @@ func _ready() -> void:
 				if world.cities[i].name.to_lower() == q.to_lower() or str(i) == q: ci = i
 	_light()
 	_hud()
+	var saved = JavaScriptBridge.eval("(()=>{try{return new URLSearchParams(location.search).get('me')||localStorage.getItem('mv3d-me')||''}catch(e){return ''}})()") if OS.has_feature("web") else "a"
+	if saved is String and saved in PLAY + ["plain"] and saved != "": who = "" if saved == "plain" else saved
+	else: picking = true
 	cam = Camera3D.new()
 	cam.fov = 62
 	cam.far = 900
@@ -144,6 +161,7 @@ func _load_models() -> void:
 	mat.shader = load("res://surface.gdshader")
 	mat.set_shader_parameter("surf", arr)
 	var M: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/models.json"))
+	M.merge(JSON.parse_string(FileAccess.get_file_as_bytes("res://data/heroes.bin").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()))
 	for k in M:
 		var q: Dictionary = M[k]
 		var p := Marshalls.base64_to_raw(q.p)
@@ -156,12 +174,13 @@ func _load_models() -> void:
 		var C := PackedColorArray()
 		var U := PackedVector2Array()
 		var s := float(q.s) / 32767.0
+		var lift := .72 if String(k).substr(1, 1) == "_" else 1.0 # dark cloth needs help in hard sunlight
 		for t in range(0, N, 3):
 			for e: int in [0, 2, 1]: # Godot winds its triangles the other way round
 				var i: int = t + e
 				V.append(Vector3(p.decode_s16(i * 6), p.decode_s16(i * 6 + 2), p.decode_s16(i * 6 + 4)) * s)
 				O.append(Vector3(n.decode_s8(i * 3), n.decode_s8(i * 3 + 1), n.decode_s8(i * 3 + 2)).normalized())
-				C.append(Color8(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]))
+				C.append(Color(pow(c[i * 3] / 255.0, lift), pow(c[i * 3 + 1] / 255.0, lift), pow(c[i * 3 + 2] / 255.0, lift)))
 				U.append(Vector2(m.decode_s8(i), 0))
 		meshes[k] = _mesh(V, O, C, U)
 	var bx := BoxMesh.new().get_mesh_arrays()
@@ -245,6 +264,10 @@ func _light() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	torch = OmniLight3D.new()
+	torch.omni_range = 11
+	torch.light_color = Color(1, .74, .42)
+	add_child(torch)
 	for i in 5:
 		var o := OmniLight3D.new()
 		o.omni_range = 13
@@ -284,6 +307,7 @@ func _sky(dt: float) -> void:
 	mat.set_shader_parameter("night", night)
 	water.set_shader_parameter("sky", hor)
 	for l in lights: l.light_energy = 8.0 * night
+	torch.light_energy = 7.0 * night
 
 # ---------- land
 func H(x: float, z: float) -> float:
@@ -300,7 +324,7 @@ func _city() -> void:
 	city = world.cities[ci]
 	rng.seed = int(city.cap) * 31 + 5
 	walls.clear(); tops.clear(); lamps.clear(); people.clear(); cars.clear(); scents.clear(); live.clear()
-	found = 0; curse = 0; level = 0; hp = 100; speaker = null
+	found = 0; curse = 0; level = 0; hp = 100; speaker = null; aim_to = null; drone_to = null; shots.clear(); puffs.clear(); spring = 0; quick = 0
 	var warm: bool = city.biome in ["rainforest", "savanna", "desert", "monsoon forest"]
 	mat.set_shader_parameter("grass_tint", Vector3(.36, .62, .28) if city.biome == "rainforest" else Vector3(.62, .58, .32) if warm else Vector3(.44, .6, .32))
 	# the ground
@@ -445,12 +469,19 @@ func _city() -> void:
 		stage.add_child(mi)
 	# everything that moves
 	for k in PARTS + ["car", "blades", "ball", "flower"]:
-		var mi := _multi(k, 90 if k in ["leg", "arm", "hand"] else 48)
+		var mi := _multi(k, 90 if k in ["leg", "arm", "hand"] else 64)
 		mi.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 200, 1000))
 		mi.multimesh.visible_instance_count = 0
 		live[k] = mi.multimesh
 		stage.add_child(mi)
-	for i in 26: people.append(_person(city.people[i % city.people.size()]))
+	for k in meshes:
+		if k.substr(1, 1) != "_" and k not in ["blade", "arrow"]: continue
+		var mi := _multi(k, 16 if k in ["blade", "arrow"] else 2)
+		mi.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 200, 1000))
+		mi.multimesh.visible_instance_count = 0
+		live[k] = mi.multimesh
+		stage.add_child(mi)
+	for i in 24: people.append(_person(city.people[i % city.people.size()]))
 	for i in 18:
 		cars.append({"ax": i % 2, "k": (i * 5) % 7 - 3, "d": 1 if i % 4 < 2 else -1, "u": rng.randf_range(-130, 130), "v": 0.0, "top": rng.randf_range(7, 11), "c": Color(world.colours[rng.randi() % 9]) * Color(.8, .8, .8, 0), "p": Vector3.ZERO})
 	# nine scents, hidden where a person might actually look
@@ -467,11 +498,52 @@ func _city() -> void:
 	me.cloth = Color(.93, .24, .53, 0)
 	me.legs = Color(.2, .2, .32, 0)
 	me.hair = Color(.95, .7, .2, 0)
+	_become(who)
 	cyaw = PI
+	drone = me.pos + Vector3(0, 2, 0)
 	vel = Vector3.ZERO
 	clock = [.32, .08, .44, .25, .47, .2, .55, .38][ci % 8]
 	sky_t = 0
 	say_note("%s, in %s. %s%s" % [city.name, city.people_of, ("Led by " + city.leader + ". ") if city.leader else "", "Nine scents are hidden here."])
+	if picking: _pick(true)
+
+# the one you play as; everyone else from the nine is out walking
+func _become(k: String) -> void:
+	who = k
+	me.hero = k
+	people = people.filter(func(q): return q.hero == "")
+	var i := 0
+	for c: String in city.nine:
+		i += 1
+		if c == k: continue
+		var T: Dictionary = world.nine[c]
+		var p := _person({"n": city.nine[c].n, "role": T.role, "love": 0})
+		p.hero = c
+		p.h = 1.1
+		p.node = Vector4i([0, 1, 0, 1, 0, 1, 0, 1, 0][i % 9], [0, 1, 1, 0, 0, 0, 1, 1, 0][i % 9], 1 if i % 2 else -1, 1 if i % 4 < 2 else -1)
+		p.pos = _corner(p.node)
+		if T.get("town"):
+			p.pos = _solve(Vector3(23, 0, 23) + Vector3(sin(i * 1.3), 0, cos(i * 1.3)) * 8.5)
+			p.wait = 8
+		p.goal = p.pos
+		people.append(p)
+	speaker = null
+	bubble.visible = false
+	buttons.hit.get_child(0).text = world.nine[k].act if k else "Hit"
+
+func _pick(on: bool) -> void:
+	picking = on
+	if on:
+		_hush()
+		stick = Vector2.ZERO
+		stick_id = -1
+		_told()
+	else:
+		note_t = 3
+		if OS.has_feature("web"): JavaScriptBridge.eval("try{localStorage.setItem('mv3d-me','%s')}catch(e){}" % (who if who else "plain"))
+
+func _told() -> void:
+	say_note("The %s %s" % [world.nine[who].role, world.nine[who].how] if who else "Yourself, in a yellow cap. You hit with your hands.")
 
 func _person(info: Dictionary) -> Person:
 	var p := Person.new()
@@ -531,6 +603,7 @@ func _folk(dt: float) -> void:
 		f.running = false
 		f.fist = 0
 		f.talk = maxf(0, f.talk - dt)
+		f.perk = maxf(0, f.perk - dt)
 		var to := me.pos - f.pos
 		to.y = 0
 		var d := to.length()
@@ -612,11 +685,13 @@ func _me(dt: float) -> void:
 	var want := (fwd * -s.y + Vector3(-fwd.z, 0, fwd.x) * s.x)
 	var h := H(me.pos.x, me.pos.z)
 	var deep := h < SEA - 1.15
-	var v := want * (3.4 if deep and me.pos.y < SEA else 7.4)
+	var v := want * (3.4 if deep and me.pos.y < SEA else 7.4) * (1.35 if quick > 0 else 1.0)
 	vel.x = lerpf(vel.x, v.x, minf(1, dt * (9 if ground or deep else 2.5)))
 	vel.z = lerpf(vel.z, v.z, minf(1, dt * (9 if ground or deep else 2.5)))
 	if want.length() > .05: me.yaw = lerp_angle(me.yaw, atan2(want.x, want.z), minf(1, dt * 11))
-	me.pos = _solve(me.pos + Vector3(vel.x, 0, vel.z) * dt)
+	var wish := me.pos + Vector3(vel.x, 0, vel.z) * dt
+	me.pos = _solve(wish)
+	var wall := me.hero == "d" and want.length() > .3 and wish.distance_to(me.pos) > dt * 2.0 and not deep
 	me.pos.x = clampf(me.pos.x, -395, 395)
 	me.pos.z = clampf(me.pos.z, -395, 330)
 	me.moving = Vector2(vel.x, vel.z).length() > .4
@@ -635,7 +710,8 @@ func _me(dt: float) -> void:
 		me.swim = maxf(0, me.swim - dt * 4)
 		dive = false
 		breath = minf(1, breath + dt / 2)
-		vel.y -= 19 * dt
+		vel.y = 4.6 if wall else vel.y - 19 * dt
+		if wall: ground = false
 		me.pos.y += vel.y * dt
 		var fl := _floor(me.pos)
 		if deep and me.pos.y < SEA and vel.y < 0: vel.y = -1
@@ -652,6 +728,8 @@ func _me(dt: float) -> void:
 			people = people.filter(func(q): return not q.warden)
 	elif hp < 100: hp = minf(100, hp + dt * 5)
 	swing = maxf(0, swing - dt)
+	spring = maxf(0, spring - dt)
+	quick = maxf(0, quick - dt)
 	me.fist = 1.0 if swing > 0 else 0.0
 	for q in scents:
 		if not q.got and me.pos.distance_to(q.p) < 2.4:
@@ -662,27 +740,113 @@ func _me(dt: float) -> void:
 func _jump() -> void:
 	if me.swim > .5: dive = not dive
 	elif ground:
-		vel.y = 8.2
+		vel.y = 12.5 if spring > 0 else 8.2
 		ground = false
+
+func _target(far: float, tight: float) -> Person:
+	var best: Person = null
+	var bd := far
+	var f := Vector3(sin(cyaw), 0, cos(cyaw))
+	for q in people:
+		var r := q.pos - me.pos
+		r.y = 0
+		if q.down <= 0 and r.length() < bd and f.dot(r.normalized()) > tight:
+			bd = r.length()
+			best = q
+	return best
+
+func _shoot(k: String, speed: float, far: float, lift := 0.0) -> void:
+	me.yaw = cyaw
+	var from := me.pos + Vector3(sin(cyaw) * .7, 1.35 * me.h, cos(cyaw) * .7)
+	var q := _target(far, .9)
+	var dir := Vector3(sin(cyaw) * cos(cpitch * .5), sin(cpitch * .5), cos(cyaw) * cos(cpitch * .5))
+	if q: dir = (q.pos + Vector3(0, 1.1, 0) - from).normalized()
+	shots.append({"k": k, "p": from, "v": dir * speed + Vector3(0, lift, 0), "t": far / speed * 1.3, "g": 11.0 if k == "flask" else 0.0})
 
 func _hit() -> void:
 	if swing > 0 or me.swim > .5: return
-	swing = .4
-	var best: Person = null
-	var bd := 2.3
-	for f in people:
-		var r := f.pos - me.pos
-		if f.down <= 0 and r.length() < bd and Vector3(sin(me.yaw), 0, cos(me.yaw)).dot(r.normalized()) > .3:
-			bd = r.length()
-			best = f
-	if not best: return
+	match me.hero:
+		"a":
+			swing = .5
+			_shoot("flask", 13, 14, 3.5)
+		"c":
+			swing = .45
+			_shoot("arrow", 38, 45)
+		"e":
+			swing = .35
+			_shoot("dart", 70, 70)
+		"f":
+			swing = .4
+			if not drone_to: drone_to = _target(26, .8)
+			if not drone_to: say_note("The drone looks round and finds nobody in front of you.")
+		_:
+			var wide := me.hero == "b"
+			swing = .55 if wide else .4
+			var got: Array[Person] = []
+			for f in people:
+				var r := f.pos - me.pos
+				if f.down <= 0 and r.length() < (3.4 if wide else 2.3) and Vector3(sin(me.yaw), 0, cos(me.yaw)).dot(r.normalized()) > (-.1 if wide else .3): got.append(f)
+			got.sort_custom(func(a, b): return a.pos.distance_squared_to(me.pos) < b.pos.distance_squared_to(me.pos))
+			for i in got.size(): if i == 0 or wide: _strike(got[i], i == 0)
+
+# things in the air
+func _fly(dt: float) -> void:
+	for s in shots:
+		s.t -= dt
+		s.v.y -= s.g * dt
+		var step: Vector3 = s.v * dt
+		var hit := false
+		for n in ceili(step.length() / .5):
+			s.p += step / ceili(step.length() / .5)
+			for i in walls.size(): if s.p.y < tops[i] and walls[i].has_point(Vector2(s.p.x, s.p.z)): hit = true
+			if s.p.y < maxf(H(s.p.x, s.p.z), SEA): hit = true
+			for f in people:
+				if f.down > 0 or hit: continue
+				if Vector2(f.pos.x - s.p.x, f.pos.z - s.p.z).length() < .6 and s.p.y < f.pos.y + 2 and s.p.y > f.pos.y:
+					hit = true
+					if s.k != "flask": _strike(f, true, 5.0 if s.k == "dart" else 0.0)
+			if hit: break
+		if hit:
+			s.t = -1
+			if s.k == "flask":
+				var first := true
+				for f in people.duplicate():
+					if f.down <= 0 and f.pos.distance_to(s.p) < 3.6:
+						_strike(f, first, 6.0)
+						first = false
+				for i in 14: puffs.append({"p": s.p + Vector3(rng.randf_range(-1, 1), .3, rng.randf_range(-1, 1)), "v": Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(.3, 1.6), rng.randf_range(-1.5, 1.5)), "t": 1.6, "c": Color(world.colours[i % 9])})
+	shots = shots.filter(func(s): return s.t > 0)
+	for q in puffs:
+		q.t -= dt
+		q.p += q.v * dt
+	puffs = puffs.filter(func(q): return q.t > 0)
+	# the drone keeps near you, a little towards the next scent
+	if me.hero == "f":
+		var to := me.pos + Vector3(0, 2.15, 0) + Vector3(cos(cyaw), 0, -sin(cyaw)) * .9
+		var near := 1e9
+		for q in scents:
+			if not q.got and q.p.distance_to(me.pos) < near:
+				near = q.p.distance_to(me.pos)
+				to = me.pos + Vector3(0, 2.2, 0) + ((q.p - me.pos) * Vector3(1, 0, 1)).normalized() * 1.5
+		if picking: to = me.pos + Vector3(0, 1.75, 0) + Vector3(cos(me.yaw), 0, -sin(me.yaw)) * .8 + Vector3(sin(me.yaw), 0, cos(me.yaw)) * .5
+		if drone_to:
+			to = drone_to.pos + Vector3(0, 1.5, 0)
+			if drone_to.down > 0 or to.distance_to(me.pos) > 45: drone_to = null
+			elif drone.distance_to(to) < .9:
+				_strike(drone_to, true)
+				drone_to = null
+			drone = drone.move_toward(to, dt * 19)
+		else: drone = drone.lerp(to, minf(1, dt * 4))
+
+func _strike(best: Person, first: bool, out := 0.0) -> void:
 	if best == speaker: _hush()
 	best.hp -= 1
-	best.down = 9.0 if best.hp <= 0 else 1.6
+	best.flee = 0
+	best.down = maxf(out, 9.0 if best.hp <= 0 else 1.6)
 	if best.hp <= 0: best.hp = 3
 	best.mad = 0
 	if curse <= 0: say_note("You are cursed. The people who saw it are coming.")
-	level = mini(5, level + 1)
+	if first: level = mini(5, level + 1)
 	curse = 18.0 + level * 9
 	var n := 0
 	for f in people:
@@ -691,8 +855,8 @@ func _hit() -> void:
 			f.mad = curse
 			n += 1
 		else: f.flee = 7
-	_shout(best)
-	if level >= 3 and people.filter(func(q): return q.warden).size() < level - 1:
+	if first: _shout(best)
+	if first and level >= 3 and people.filter(func(q): return q.warden).size() < level - 1:
 		var w := _person({"n": "A warden", "role": "warden", "love": 0})
 		w.warden = true
 		w.style = 4
@@ -739,12 +903,37 @@ func _talk() -> void:
 	if not f:
 		say_note("Nobody is close enough.")
 		return
+	if curse > 0 and f.hero == "h" and f.perk <= 0:
+		f.perk = 90
+		curse = 0
+		level = 0
+		people = people.filter(func(q): return not q.warden)
+		for q in people:
+			q.mad = 0
+			q.flee = 0
+		speaker = f
+		f.line = ["", "I have written down what you did, and that you were sorry. They will read it. Go home."]
+		f.talk = 5
+		_bubble(f)
+		say_note("The inspector has lifted the curse.")
+		return
 	if curse > 0:
 		_shout(f)
 		return
 	speaker = f
-	f.said = (f.said + 1) % city.lines.size()
-	f.line = city.lines[f.said]
+	var L: Array = city.nine[f.hero].lines if f.hero else city.lines
+	f.said = (f.said + 1) % L.size()
+	f.line = L[f.said]
+	if f.perk <= 0:
+		if f.hero == "i":
+			f.perk = 60
+			hp = 100
+			quick = 60
+			say_note("Coffee. You run faster for a minute.")
+		elif f.hero == "g":
+			f.perk = 60
+			spring = 60
+			say_note("The mechanic puts springs in your boots. You jump higher for a minute.")
 	f.talk = 5
 	me.yaw = atan2(f.pos.x - me.pos.x, f.pos.z - me.pos.z)
 	_bubble(f)
@@ -759,6 +948,7 @@ func _shout(f: Person) -> void:
 func _bubble(f: Person) -> void:
 	b_who.text = f.info.n + (", " + f.info.role if f.info.role else "")
 	b_word.text = f.line[0]
+	b_word.visible = f.line[0] != ""
 	b_text.text = f.line[1]
 	bubble.visible = true
 	bubble.reset_size()
@@ -787,6 +977,9 @@ func _body(f: Person, t: float) -> void:
 		_add(k, base * Transform3D(Basis(Vector3.RIGHT, tilt), Vector3(x, y, z)), c)
 	var sw := st * (.95 if f.running else .55)
 	if f.swim > .5: sw = sin(t * 8) * .35
+	if f.hero:
+		_nine(f, t, st, sw, base, pt)
+		return
 	for e in [-1, 1]:
 		pt.call("leg", e * .052, .49, 0, -e * sw, f.legs)
 		var a: float = e * sw * .85
@@ -802,8 +995,59 @@ func _body(f: Person, t: float) -> void:
 	pt.call("head", 0, .865, 0, nod, f.skin)
 	pt.call("cap" if f.style == 4 else "bun" if f.style % 2 else "hair", 0, .865, 0, nod, f.hair)
 
+func _nine(f: Person, t: float, st: float, sw: float, base: Transform3D, pt: Callable) -> void:
+	var T: Dictionary = world.nine[f.hero]
+	var k := f.hero + "_"
+	var sk := Color(T.skin[0], T.skin[1], T.skin[2], 0)
+	var mine := f == me
+	var u := clampf(1.0 - swing / .5, 0, 1) if mine and swing > 0 else -1.0
+	var wet := f.swim > .5
+	var climb := mine and not ground and f.hero == "d" and vel.y > 4 and f.moving
+	var back := true
+	for e in [-1, 1]:
+		pt.call(k + "leg", e * .058, .49, 0, (sin(t * 9 + e * 1.57) * .5 - .5) if climb else -e * sw, WHITE)
+		var hold: float = T.l if e > 0 else T.r
+		var a: float = e * sw * .85
+		if hold != 0: a = hold + e * sw * .15 + sin(t * 1.3 + f.ph) * .02
+		if wet: a = -2.4 + sin(t * 4 + e * 1.57) * .9
+		elif climb: a = -2.6 + sin(t * 9 - e * 1.57) * .5
+		elif u >= 0:
+			match f.hero:
+				"a": if e < 0: a = lerpf(-2.9, -.5, smoothstep(.1, .7, u))
+				"b": a = lerpf(-2.8, -.35, smoothstep(.15, .6, u)) if e < 0 else -.9
+				"c": a = -1.5
+				"e": a = -1.42
+				"f": if e > 0: a = -1.5
+				_: a = -1.5 + sin(t * 14 + e) * .5
+		elif f.fist > 0: a = -1.5 + sin(t * 14 + e) * .5
+		elif f.talk > 0 and e > 0 and hold == 0: a = -.8 + sin(t * 5 + f.ph) * .35
+		elif not ground and mine and hold == 0: a = -2.0
+		pt.call(k + "arm", e * .165, .805, 0, a, sk)
+		var y := .805 - cos(a) * .3
+		var z := -sin(a) * .3
+		if not wet and String(T.at).contains("L" if e > 0 else "R"): pt.call("i_item2" if e < 0 and f.hero == "i" else k + "item", e * .165, y, z, a if f.hero in ["g", "h"] else 0.0, WHITE)
+		if u >= 0 and e < 0 and f.hero in ["b", "e"] and not wet:
+			back = false
+			if f.hero == "b": pt.call("b_item", -.165, y, z, a + 3.0, WHITE)
+			else: pt.call("e_item", -.06, .82, .2, 1.5, WHITE)
+	pt.call(k + "body", 0, .49, 0, 0, WHITE)
+	var nod := (sin(t * 4 + f.ph) * .06 if f.talk > 0 else 0.0) - f.swim * .8
+	pt.call("head", 0, .865, 0, nod, sk)
+	pt.call(k + "hood", 0, .865, 0, nod, sk)
+	if T.at == "B" and back: pt.call(k + "back", 0, 0, 0, 0, WHITE)
+	if live.has(k + "cape"): pt.call(k + "cape", 0, .845, -.07, .1 + (.55 if f.running else .22 if f.moving else 0.0) + sin(t * (9.0 if f.running else 2.2) + f.ph) * .05, WHITE)
+	if f.hero == "f":
+		var d := Transform3D(Basis(Vector3.UP, f.yaw) * Basis(Vector3.RIGHT, .12 if f.moving else 0.0) * Basis.from_scale(Vector3.ONE * 1.6), drone + Vector3(0, sin(t * 2.1) * .05, 0) if mine else f.pos + Basis(Vector3.UP, f.yaw + sin(t * .7)) * Vector3(.5, 2.0, .5))
+		_add("f_item", d, WHITE)
+		for x in [-1, 1]: for z in [-1, 1]: _add("blade", d * Transform3D(Basis(Vector3.UP, t * 40 + x + z), Vector3(x * .125, .033, z * .088)), WHITE)
+
 func _draw_live(t: float) -> void:
 	count.clear()
+	for s in shots:
+		var v: Vector3 = s.v.normalized()
+		if s.k == "flask": _add("ball", Transform3D(Basis.from_scale(Vector3.ONE * .24), s.p), Color(1, .58, .16, 11))
+		else: _add("arrow", Transform3D(Basis.looking_at(-v, Vector3.UP if absf(v.y) < .95 else Vector3.RIGHT).scaled_local(Vector3.ONE * (1.7 if s.k == "arrow" else .7)), s.p), WHITE)
+	for q in puffs: _add("ball", Transform3D(Basis.from_scale(Vector3.ONE * (.25 + (1.6 - q.t) * .5) * minf(1, q.t * 2)), q.p), Color(q.c.r, q.c.g, q.c.b, 11))
 	_body(me, t)
 	for f in people: if f.pos.distance_squared_to(cam.position) < 32000: _body(f, t)
 	for c in cars:
@@ -823,6 +1067,19 @@ func _draw_live(t: float) -> void:
 	for k in live: live[k].visible_instance_count = count.get(k, 0)
 
 func _camera(dt: float) -> void:
+	var bearer: Person = me if me.hero == "a" else null
+	if not bearer: for q in people: if q.hero == "a": bearer = q
+	torch.visible = bearer != null and torch.light_energy > .1 and bearer.pos.distance_to(me.pos) < 60
+	if torch.visible: torch.position = bearer.pos + Basis(Vector3.UP, bearer.yaw) * Vector3(.35, 1.9, .9)
+	if picking:
+		torch.visible = true
+		torch.light_energy = maxf(torch.light_energy, 5)
+		torch.position = me.pos + Vector3(sin(me.yaw - .5), 0, cos(me.yaw - .5)) * 3 + Vector3(0, 2.6, 0)
+		var q := Vector3(sin(me.yaw + .25), 0, cos(me.yaw + .25))
+		var tall := ui.size.y > ui.size.x
+		cam.position = me.pos + q * (4.3 if tall else 3.3) + Vector3(0, 1.5, 0)
+		cam.look_at(me.pos + Vector3(0, .35 if tall else .85, 0))
+		return
 	var at := me.pos + Vector3(0, 1.62 * me.h - me.swim * .5, 0)
 	var f := Vector3(sin(cyaw) * cos(cpitch), sin(cpitch), cos(cyaw) * cos(cpitch))
 	var far := 5.0
@@ -852,6 +1109,7 @@ func _process(dt: float) -> void:
 	dt = minf(dt, .05)
 	var t := Time.get_ticks_msec() / 1000.0
 	_me(dt)
+	_fly(dt)
 	_folk(dt)
 	_cars(dt)
 	_camera(dt)
@@ -895,10 +1153,10 @@ func _hud() -> void:
 	tint_red.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tint_red.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(tint_red)
-	for b in [["back", "Planet"], ["next", "Next city"], ["talk", "Talk"], ["hit", "Hit"], ["jump", "Jump"]]:
+	for b in [["back", "Planet"], ["who", "Character"], ["next", "Next city"], ["talk", "Talk"], ["hit", "Hit"], ["jump", "Jump"]]:
 		var p := Panel.new()
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var dark: bool = b[0] in ["back", "next"]
+		var dark: bool = b[0] in ["back", "next", "who"]
 		p.add_theme_stylebox_override("panel", _box(Color(.11, .06, .1, .8) if dark else Color(1, 1, 1, .92), 26 if dark else 36))
 		p.size = Vector2(96, 46) if dark else Vector2(74, 74)
 		var l := _label(16, Color.WHITE if dark else Color(.11, .06, .1))
@@ -909,6 +1167,17 @@ func _hud() -> void:
 		p.add_child(l)
 		ui.add_child(p)
 		buttons[b[0]] = p
+	for k in PLAY + ["ok"]:
+		var p := Panel.new()
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var l := _label(16, Color(.11, .06, .1))
+		l.text = "Play" if k == "ok" else String(world.nine[k].role).capitalize().replace("Of", "of") if k else "Yourself"
+		l.set_anchors_preset(Control.PRESET_FULL_RECT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		p.add_child(l)
+		ui.add_child(p)
+		picks[k] = p
 	status = _label(15)
 	status.add_theme_stylebox_override("normal", _box(Color(.11, .06, .1, .62), 16))
 	status.position = Vector2(12, 66)
@@ -951,6 +1220,26 @@ func _hud_step(dt: float) -> void:
 	var s := ui.size
 	buttons.back.position = Vector2(12, 12)
 	buttons.next.position = Vector2(s.x - 108, 12)
+	buttons.who.position = Vector2(s.x / 2 - 48, 12)
+	for k in buttons: buttons[k].visible = not picking
+	pad.visible = not picking
+	knob.visible = not picking
+	status.visible = not picking
+	var pw := minf((s.x - 34) / 2, 200)
+	var px := s.x / 2 - pw - 5
+	var i := 0
+	for k in picks:
+		var q: Panel = picks[k]
+		q.visible = picking
+		if picking:
+			q.size = Vector2(pw, 46)
+			q.position = Vector2(px + (i % 2) * (pw + 10), s.y - 228 + i / 2 * 54)
+			var on: bool = k == who or k == "ok"
+			if q.get_meta("on", -1) != int(on):
+				q.set_meta("on", int(on))
+				q.add_theme_stylebox_override("panel", _box(Color(.93, .24, .53) if k == "ok" else Color(1, .86, .5) if on else Color(1, 1, 1, .92), 23))
+				q.get_child(0).add_theme_color_override("font_color", Color.WHITE if k == "ok" else Color(.11, .06, .1))
+		i += 1
 	buttons.jump.position = Vector2(s.x - 90, s.y - 108)
 	buttons.hit.position = Vector2(s.x - 172, s.y - 92)
 	buttons.talk.position = Vector2(s.x - 90, s.y - 192)
@@ -963,7 +1252,8 @@ func _hud_step(dt: float) -> void:
 	pad.modulate.a = 1.0 if stick_id >= 0 else .7
 	knob.modulate.a = pad.modulate.a
 	note.size = Vector2(minf(s.x - 24, 420), 0)
-	note_t -= dt
+	note.position = Vector2(12, 14 if picking else 112)
+	if not picking: note_t -= dt
 	if note_t < 0: note.visible = false
 	tint_red.color.a = maxf(0, tint_red.color.a - dt)
 	var near := 1e9
@@ -988,6 +1278,7 @@ func _press(k: String) -> void:
 		"jump": _jump()
 		"hit": _hit()
 		"talk": _talk()
+		"who": _pick(true)
 		"next":
 			ci = (ci + 1) % world.cities.size()
 			_hush()
@@ -997,6 +1288,18 @@ func _press(k: String) -> void:
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
+		if picking:
+			if e.pressed:
+				for k in picks:
+					if Rect2(picks[k].position, picks[k].size).grow(3).has_point(e.position):
+						if k == "ok": _pick(false)
+						else:
+							_become(k)
+							_told()
+						return
+				look_id = e.index
+			elif e.index == look_id: look_id = -1
+			return
 		if e.pressed:
 			for k in buttons:
 				if Rect2(buttons[k].position, buttons[k].size).grow(5).has_point(e.position):
@@ -1018,9 +1321,13 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventScreenDrag:
 		if e.index == stick_id: stick = ((e.position - stick_at) / 48.0).limit_length(1)
 		elif e.index == look_id:
+			if picking:
+				me.yaw += e.relative.x * .012
+				return
 			look_moved += e.relative.length()
 			cyaw -= e.relative.x * .0062
 			cpitch = clampf(cpitch - e.relative.y * .0045, -1.1, .7)
+	elif picking: return
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_SPACE: _jump()

@@ -94,12 +94,13 @@ class Model:
         ao = np.zeros(len(me.loops) * 4, "f"); me.color_attributes["ao"].data.foreach_get("color", ao); ao = ao.reshape(-1, 4)[:, 0]
         if self.smooth:
             for p in me.polygons: p.use_smooth = True
+            if self.smooth == "angle": me.set_sharp_from_angle(angle=.9)
         P, N, C, M = [], [], [], []
         for p in me.polygons:
             c, m = me.attributes["col"].data[p.index].vector, me.attributes["mat"].data[p.index].value
             for li in p.loop_indices:
                 v = me.vertices[me.loops[li].vertex_index]
-                n = v.normal if self.smooth else p.normal
+                n = me.corner_normals[li].vector if self.smooth == "angle" else v.normal if self.smooth else p.normal
                 k = .35 + .65 * min(1, ao[li] ** .8)
                 # Blender is z up, the page is y up
                 P.append((v.co.x, v.co.z, -v.co.y)); N.append((n.x, n.z, -n.y)); C.append([min(1, q * k) for q in c]); M.append(m)
