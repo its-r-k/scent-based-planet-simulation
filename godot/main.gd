@@ -123,6 +123,16 @@ var drone_to: Person
 var torch: OmniLight3D
 var spring := 0.0
 var quick := 0.0
+var air: Node3D
+var glass: ShaderMaterial
+var pane: ColorRect
+var shake := 0.0
+var tread := 0.0
+var last_look := Vector2.ZERO
+var smear := Vector2.ZERO
+var night_now := 0.0
+var calm := false
+var hushed := false
 const PLAY := ["a", "b", "c", "d", "e", "f", ""]
 
 func _ready() -> void:
@@ -136,7 +146,15 @@ func _ready() -> void:
 			for i in world.cities.size():
 				if world.cities[i].name.to_lower() == q.to_lower() or str(i) == q: ci = i
 	_light()
+	_glass()
 	_hud()
+	air = Node3D.new()
+	air.set_script(load("res://air.gd"))
+	add_child(air)
+	if OS.has_feature("web"):
+		calm = bool(JavaScriptBridge.eval("matchMedia('(prefers-reduced-motion: reduce)').matches"))
+		hushed = bool(JavaScriptBridge.eval("(()=>{try{return localStorage.getItem('mv_snd')==='0'}catch(e){return false}})()"))
+		air.sound(not hushed)
 	var saved = JavaScriptBridge.eval("(()=>{try{return new URLSearchParams(location.search).get('me')||localStorage.getItem('mv3d-me')||''}catch(e){return ''}})()") if OS.has_feature("web") else "a"
 	if saved is String and saved in PLAY + ["plain"] and saved != "": who = "" if saved == "plain" else saved
 	else: picking = true
@@ -162,15 +180,24 @@ func _load_models() -> void:
 	img.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://data/surfaces.bin"))
 	img.convert(Image.FORMAT_RGB8)
 	var layers: Array[Image] = []
-	for i in 9:
-		var t := img.get_region(Rect2i(0, i * 256, 256, 256))
-		t.generate_mipmaps()
-		layers.append(t)
+	var bump := Image.new()
+	bump.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://data/relief2.bin"))
+	bump.convert(Image.FORMAT_RGB8)
+	var wide := img.get_width()
+	var bumps: Array[Image] = []
+	for i in img.get_height() / wide:
+		for q in [[img, layers], [bump, bumps]]:
+			var t: Image = q[0].get_region(Rect2i(0, i * wide, wide, wide))
+			t.generate_mipmaps()
+			q[1].append(t)
 	var arr := Texture2DArray.new()
 	arr.create_from_images(layers)
+	var arr2 := Texture2DArray.new()
+	arr2.create_from_images(bumps)
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://surface.gdshader")
 	mat.set_shader_parameter("surf", arr)
+	mat.set_shader_parameter("relief", arr2)
 	var M: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/models.json"))
 	M.merge(JSON.parse_string(FileAccess.get_file_as_bytes("res://data/heroes.bin").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()))
 	for k in M:
@@ -272,6 +299,13 @@ func _light() -> void:
 	env.fog_depth_end = 640
 	env.fog_density = .85
 	env.fog_sky_affect = 0
+	env.fog_sun_scatter = .18
+	env.glow_enabled = true
+	env.glow_intensity = .55
+	env.glow_strength = 1.0
+	env.glow_bloom = .04
+	env.glow_hdr_threshold = .95
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -285,6 +319,28 @@ func _light() -> void:
 		o.light_color = Color(1, .78, .5)
 		add_child(o)
 		lights.append(o)
+
+# the picture goes through this last of all, under the buttons
+func _glass() -> void:
+	var l := CanvasLayer.new()
+	l.layer = -1
+	add_child(l)
+	pane = ColorRect.new()
+	pane.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glass = ShaderMaterial.new()
+	glass.shader = load("res://glass.gdshader")
+	pane.material = glass
+	l.add_child(pane)
+
+# what is under your feet
+func _under(p: Vector3) -> String:
+	if p.y > .4 and p.y > H(p.x, p.z) + .3: return "pave"
+	if p.z > 147 and H(p.x, p.z) < .8: return "sand"
+	if maxf(absf(p.x), absf(p.z)) > HALF + 8.4: return "grass"
+	var d := minf(absf(fposmod(p.x / GRID + .5, 1.0) - .5), absf(fposmod(p.z / GRID + .5, 1.0) - .5)) * GRID
+	if d < 5: return "road"
+	return "pave" if d < 8.4 or p.x > 5 and p.x < 41 and p.z > 5 and p.z < 41 else "grass"
 
 func _sky(dt: float) -> void:
 	clock = fmod(clock + dt / 300.0, 1.0)
@@ -309,13 +365,15 @@ func _sky(dt: float) -> void:
 	sky.ground_horizon_color = hor
 	sky.ground_bottom_color = hor.darkened(.3)
 	env.ambient_light_color = hor.lerp(Color(.8, .85, 1), .2 + .3 * day)
-	env.ambient_light_energy = lerpf(1.15, .95, day)
+	env.ambient_light_energy = lerpf(1.7, 1.3, day)
 	env.fog_light_color = Color(.04, .3, .36) if under else hor
 	env.fog_depth_begin = 0.0 if under else 60.0
 	env.fog_depth_end = 38.0 if under else 640.0
 	env.fog_density = 1.0 if under else .85
 	env.fog_sky_affect = 1.0 if under else 0.0
 	mat.set_shader_parameter("night", night)
+	glass.set_shader_parameter("night", night)
+	night_now = night
 	water.set_shader_parameter("sky", hor)
 	for l in lights: l.light_energy = 8.0 * night
 	torch.light_energy = 7.0 * night
@@ -494,6 +552,7 @@ func _city() -> void:
 			mi.multimesh.set_instance_transform(i, S[k][i][0])
 			mi.multimesh.set_instance_custom_data(i, S[k][i][1])
 		stage.add_child(mi)
+	air.town(lamps)
 	for i in walls.size():
 		var w := walls[i].grow(1)
 		for a2 in range(floori(w.position.x / 12), floori(w.end.x / 12) + 1):
@@ -814,10 +873,18 @@ func _me(dt: float) -> void:
 		var fl := _floor(me.pos)
 		if deep and me.pos.y < SEA and vel.y < 0: vel.y = -1
 		if me.pos.y <= fl or ground and vel.y <= 0 and me.pos.y - fl < .5:
+			if not ground and vel.y < -4:
+				air.step(_under(me.pos), me.pos, 1.4)
+				shake = maxf(shake, minf(.3, -vel.y * .018))
 			me.pos.y = fl
 			vel.y = 0
 			ground = true
 		else: ground = false
+	if ground and me.moving:
+		tread += Vector2(vel.x, vel.z).length() * dt
+		if tread > (1.75 if me.running else 1.05):
+			tread = 0
+			air.step(_under(me.pos), me.pos, 1.0 if me.running else .3)
 	if curse > 0:
 		curse -= dt
 		if curse <= 0:
@@ -945,6 +1012,9 @@ func _strike(best: Person, first: bool, pow := 1.0) -> void:
 	if best.dead > 0: return
 	if best == speaker: _hush()
 	best.hp -= pow
+	shake = maxf(shake, .42 if best.hp <= 0 else .25)
+	air.play("blade" if me.hero in ["b", "c", "e"] else "punch", best.pos + Vector3(0, 1.2, 0), 2)
+	air.play("thud" if best.hp <= 0 else "slap", best.pos, 0)
 	best.flee = 0
 	best.hurt = .45
 	var away := (best.pos - me.pos) * Vector3(1, 0, 1)
@@ -983,6 +1053,9 @@ func _strike(best: Person, first: bool, pow := 1.0) -> void:
 		say_note("The wardens are out.")
 
 func _hurt(n: float) -> void:
+	if n > 2:
+		shake = maxf(shake, minf(.5, .15 + n * .012))
+		air.play("thud", me.pos + Vector3(0, 1, 0), -2)
 	hp -= n
 	tint_red.color.a = .4
 	if hp > 0: return
@@ -1216,6 +1289,24 @@ func _camera(dt: float) -> void:
 		was_wet = wet
 		sky_t = 0
 	cam.look_at(at + f * 6)
+	# it leans into speed, feels a blow, and smears a fast turn
+	var go := Vector2(vel.x, vel.z).length()
+	cam.fov = lerpf(cam.fov, 62.0 + (0.0 if calm else clampf((go - 4.0) * 1.9, 0, 9)), 1 - exp(-dt * 5))
+	shake = maxf(0, shake - dt * 1.1)
+	var look := Vector2(cyaw, cpitch)
+	var turned := Vector2(angle_difference(last_look.x, look.x), look.y - last_look.y)
+	last_look = look
+	if not calm:
+		var t := Time.get_ticks_msec() * .001
+		var k := shake * shake
+		var bob := clampf(go / 7.4, 0, 1) if ground else 0.0
+		cam.rotate_object_local(Vector3.RIGHT, k * .22 * sin(t * 61) + bob * .0035 * sin(t * 15))
+		cam.rotate_object_local(Vector3.BACK, k * .26 * sin(t * 47 + 1) + bob * .003 * sin(t * 7.5))
+		cam.position += cam.basis.x * k * .3 * sin(t * 53)
+		var fps := 1.0 / maxf(dt, .008)
+		smear = smear.lerp(Vector2(turned.x / deg_to_rad(cam.fov) * ui.size.y / maxf(1, ui.size.x), turned.y / deg_to_rad(cam.fov)) * minf(1, fps / 60) * .6, .6).limit_length(.05)
+		glass.set_shader_parameter("smear", smear)
+		glass.set_shader_parameter("rush", clampf((go - 5.5) * .006, 0, .03))
 	# the nearest street lamps are the ones that really shine
 	if lights[0].light_energy > .05 and lamp_due:
 		var l := lamps.duplicate()
@@ -1236,6 +1327,8 @@ func _process(dt: float) -> void:
 	_cars(dt)
 	_camera(dt)
 	_sky(dt)
+	var c: Color = world.colours[int(city.people[0].love)]
+	air.frame(dt, cam.position, me.pos, cars, night_now, me.swim > .5 and me.pos.y < SEA - .9, c.lerp(Color(1, .95, .85), .6), ground and me.running, 1.0 if _under(me.pos) in ["sand", "grass"] else .45)
 	_draw_live(t)
 	_hud_step(dt)
 	# a slow phone gets a softer picture, then no shadows, and keeps its speed
@@ -1246,6 +1339,9 @@ func _process(dt: float) -> void:
 		elif strong:
 			strong = false
 			sun.shadow_enabled = false
+		elif pane.visible:
+			pane.visible = false
+			env.glow_enabled = false
 
 # ---------- what is on the glass
 func _box(c: Color, r := 22) -> StyleBoxFlat:
@@ -1275,10 +1371,10 @@ func _hud() -> void:
 	tint_red.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tint_red.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(tint_red)
-	for b in [["back", "Planet"], ["who", "Character"], ["next", "Next city"], ["talk", "Talk"], ["hit", "Hit"], ["jump", "Jump"]]:
+	for b in [["back", "Planet"], ["who", "Character"], ["next", "Next city"], ["sound", "Sound"], ["talk", "Talk"], ["hit", "Hit"], ["jump", "Jump"]]:
 		var p := Panel.new()
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var dark: bool = b[0] in ["back", "next", "who"]
+		var dark: bool = b[0] in ["back", "next", "who", "sound"]
 		p.add_theme_stylebox_override("panel", _box(Color(.11, .06, .1, .8) if dark else Color(1, 1, 1, .92), 26 if dark else 36))
 		p.size = Vector2(96, 46) if dark else Vector2(74, 74)
 		var l := _label(16, Color.WHITE if dark else Color(.11, .06, .1))
@@ -1343,6 +1439,8 @@ func _hud_step(dt: float) -> void:
 	buttons.back.position = Vector2(12, 12)
 	buttons.next.position = Vector2(s.x - 108, 12)
 	buttons.who.position = Vector2(s.x / 2 - 48, 12)
+	buttons.sound.position = Vector2(s.x - 108, s.y - 248)
+	buttons.sound.get_child(0).text = "Sound off" if hushed else "Sound on"
 	for k in buttons: buttons[k].visible = not picking
 	pad.visible = not picking
 	knob.visible = not picking
@@ -1401,6 +1499,10 @@ func _press(k: String) -> void:
 		"hit": _hit()
 		"talk": _talk()
 		"who": _pick(true)
+		"sound":
+			hushed = not hushed
+			air.sound(not hushed)
+			if OS.has_feature("web"): JavaScriptBridge.eval("try{localStorage.setItem('mv_snd','%s')}catch(e){}" % ("0" if hushed else "1"))
 		"next":
 			ci = (ci + 1) % world.cities.size()
 			_hush()

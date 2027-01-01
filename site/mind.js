@@ -151,6 +151,8 @@ const Mind = (() => {
             if (q.k === 'did')
                 L.push([1.5, G[3], `${GOAL[q.x][2]} Now I want to ${G[0]}.`]);
         }
+        if (m.you.love != null && t - m.you.love < 18)
+            L.push([1.3, { s: I, v: 'know', neg: 1 }, m.tr[1] > .5 ? 'Somebody told me they love me. I keep opening the cupboard and forgetting why I came.' : 'Somebody told me they love me. I have checked my accounts twice, to have something else to be sure of.']);
         const weak = Object.keys(m.op).map(Number).sort((a, b) => m.op[a][1] - m.op[b][1])[0];
         if (weak != null && m.op[weak][1] < .3)
             L.push([1, { s: I, v: 'know', neg: 1 }, `I cannot make up my mind about ${T[weak].k}. ${T[weak].q} Some mornings yes, some mornings no.`]);

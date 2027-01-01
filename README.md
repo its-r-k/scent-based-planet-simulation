@@ -11,12 +11,13 @@ Mivang is a made-up planet that was simulated, not drawn. Its continents drifted
 - **Look around.** Spin the globe, drag through time, and switch between scents, realms, languages, faiths, climate and ideas.
 - **Go in and meet people.** Pick any inhabited place in any year and walk into the street. People talk to each other there. Tap one to talk to them.
 - **Change someone's mind.** People have opinions, goals and memories, and they ask you things too. What you answer can win them round, and they pass it on.
-- **Live there.** Build a home block by block, gather and trade scents, open a shop, marry (open jars for somebody until you reach 60 friendship, then ask them), raise children, go to the yearly fair, swim and dive. The other people have purses, jobs and shops of their own.
+- **Live there.** Build a home block by block, gather and trade scents, open a shop, marry (reach 60 friendship, have a home with a bed, then ask). Say “I love you” or “Will you marry me?” in the box or with a button, and they answer from who they are, what you have said to them and what you have done. Somebody who likes you enough may ask you first. You can raise children, go to the yearly fair, swim and dive. The other people have purses, jobs and shops of their own.
 - **Behave, or do not.** People flinch when you hit them, and if you go on they die and stay dead. Somebody real to the simulation is replaced by an heir, and the chronicle says how they went. You are cursed: flowers wilt in your hand, the people who saw it chase you, and wardens come. Run, wait, or pay and say sorry.
 - **Bump into things.** Walls, trees, lamps, benches, people and carts are solid. A moving cart throws you. Crates, bins and balls can be kicked, tip over, roll and bounce. Water carries waves from whatever moves in it, rivers pull you along, and wooden things float.
 - **Die, and come back.** When you die you can only watch from the sky for an hour of real time. After that you wake up as one of your descendants, who inherits what you had.
-- **Walk a capital in 3D.** Eight capitals open in [a bigger 3D version](https://its-r-k.github.io/scent-based-planet-simulation/3d/), with shadows, traffic, day and night, and nine hidden scents. It is about 12 MB.
+- **Walk a capital in 3D.** Eight capitals open in [a bigger 3D version](https://its-r-k.github.io/scent-based-planet-simulation/3d/), with shadows, traffic, day and night, and nine hidden scents. It is about 15 MB.
 - **Nine people with looks of their own.** Play as a lantern keeper, an old warrior, a forager, a climber, a retired soldier or a drone pilot, in the main world or the 3D capitals. You see them from behind, and each has a trick: sleeping flasks, a sword, arrows, darts, a drone, or climbing walls to the roof. In the main world, tap Character to change, or to be yourself in first person. The ones you are not playing walk the streets. So do a mechanic, an inspector and a barista, who will do you a favour.
+- **Look and listen.** A day lasts 16 minutes, with real shadows, mist you can see light in, lamps and lit windows at night. Steps sound like what you walk on, and you can hear where a car is coming from. The round button turns sound off. If your phone is slow, the picture gets simpler by itself.
 - **Read the news.** There are elections, inventions, wars, famines, a warming climate and a scent exchange where you can buy shares.
 - **Use a quantum jar.** One people has built a small quantum processor and the others learn it from them. In a scent famine they use it to search 64 valleys for one where the scent still grows. You can run it too: find one full jar among 16 in three looks, or link jars so that they always agree. It is an exact simulation that follows the real rules, on an ordinary chip, so it is not faster than one.
 - **Decode their radio.** After year 10,000 eight peoples send pictures into space as pulses. Find the right width and the picture appears.
@@ -64,13 +65,15 @@ Then open http://localhost:8000. There is nothing to install.
 | `src/mind.ts` | How people think | TypeScript |
 | `src/ideas/` | How opinions spread across the map | Rust, compiled to WebAssembly |
 | `site/physics.js` | Solids, loose things, floating and waves | JavaScript |
+| `site/ground.js`, `site/post.js` | The street: light, shadows, surfaces, mist, glow, colour | JavaScript, WebGL 2 |
+| `site/sound.js` | Steps, blows, wind, water, cars, birds, each from where it is | JavaScript |
 | `site/quantum.js` | The quantum processor: gates, entanglement, Grover's search, noise | JavaScript |
 | `src/receiver/` | Finds the picture hidden in a signal | C++, compiled to WebAssembly |
 | `src/transmit/` | Turns signals into sound | Go |
 | `sim/` | Made the planet and its history | Python, JavaScript |
 | `living/` | Moves the world on each night and answers letters | Shell, JavaScript |
 
-After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`. The models are only rebuilt by hand: `python3 src/models/make.py` and `python3 src/models/heroes.py`, with Blender's `bpy` package. `godot/build.sh` rebuilds `site/3d`, and needs Godot 4.6 with its web export templates.
+After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`. The models are only rebuilt by hand: `python3 src/models/make.py` and `python3 src/models/heroes.py`, with Blender's `bpy` package, then `node src/models/smooth.js`. `python3 src/textures/make.py <folder>` downloads the surface pictures and packs them. `godot/build.sh` rebuilds `site/3d`, and needs Godot 4.6 with its web export templates.
 
 To make the planet again from nothing, you need Python with `numba scipy numpy pillow`, plus `espeak-ng` and `ffmpeg` for the voices:
 
@@ -79,3 +82,7 @@ cd sim
 python3 planet.py 3 && python3 bake.py
 node export.js 11 && node voices.js && node prelive.js 2
 ```
+
+## Thanks
+
+The surface pictures are from [Poly Haven](https://polyhaven.com) and the recorded steps and blows are from [Kenney](https://kenney.nl). Both give them away under CC0.

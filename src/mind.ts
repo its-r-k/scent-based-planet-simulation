@@ -11,7 +11,7 @@ type Goal = [string, number, string, Clause, number];
 type Opinion = [number, number];
 /** turn: changed sides. row: argued. did: finished something. you: what the visitor said */
 interface Memory { t: number; k: 'turn' | 'row' | 'did' | 'you'; x: number; who?: string; alone?: number; by?: number | null; v?: number }
-interface You { n: number; tr: number; asked?: number[]; said?: Record<number, number> }
+interface You { n: number; tr: number; asked?: number[]; said?: Record<number, number>; love?: number; why?: string; lw?: string }
 interface MindState {
   tr: number[];                    // curious, warm, stubborn, driven
   need: number[]; w: number[];     // rest, company, understanding, work: how much each presses, and how much each has paid off
@@ -78,6 +78,7 @@ function thought(m:MindState,r:Rand,t:number):Said{const L:[number,Clause,string
  L.push([1.1,{s:I,v:'go',o:N('road')},g[1]<1?`I have decided to ${G[0]}. I have not told anybody yet.`:`I am trying to ${G[0]}. ${g[1]/G[1]>.7?'I am nearly there, and it worries me what I will do afterwards.':g[1]/G[1]>.3?'It is going slower than I say it is.':'I have made a start.'}`]);
  if(m.on!=null&&m.op[m.on]){const o=m.op[m.on];L.push([1.4,o[0]>=0?T[m.on].cy:T[m.on].cn,`I keep coming back to ${T[m.on].k}. ${side(m.on,o[0])} ${firm(o)}`])}
  for(const q of m.mem.slice(-3)){if(q.k==='turn')L.push([1.8,{s:I,v:'know',neg:1},`I have changed my mind about ${T[q.x].k}. ${side(q.x,m.op[q.x][0])} ${why(m,q.x)}`]);if(q.k==='row')L.push([1.2,{s:I,v:'burn'},`${q.who==='you'?'You and I':`${q.who} and I`} do not agree about ${T[q.x].k}. I thought of a better answer afterwards, on the stairs.`]);if(q.k==='did')L.push([1.5,G[3],`${GOAL[q.x][2]} Now I want to ${G[0]}.`])}
+ if(m.you.love!=null&&t-m.you.love<18)L.push([1.3,{s:I,v:'know',neg:1},m.tr[1]>.5?'Somebody told me they love me. I keep opening the cupboard and forgetting why I came.':'Somebody told me they love me. I have checked my accounts twice, to have something else to be sure of.']);
  const weak=Object.keys(m.op).map(Number).sort((a,b)=>m.op[a][1]-m.op[b][1])[0];if(weak!=null&&m.op[weak][1]<.3)L.push([1,{s:I,v:'know',neg:1},`I cannot make up my mind about ${T[weak].k}. ${T[weak].q} Some mornings yes, some mornings no.`]);
  const n=m.need.indexOf(Math.max(...m.need));L.push([.5,{s:I,v:'be'},['Honestly? Sleep.','I have been alone with my own coat all day. It is good that you came.','I want to find something out. It does not much matter what.','I should be working. I can feel it like a draught.'][n]]);
  const f=L.filter(x=>x[2]!==m.lt);let x=r()*f.reduce((a,b)=>a+b[0],0),i=0;while((x-=f[i][0])>0)i++;m.lt=f[i][2];return{c:f[i][1],x:f[i][2]}}
