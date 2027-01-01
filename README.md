@@ -11,7 +11,7 @@ Mivang is a made-up planet that was simulated, not drawn. Its continents drifted
 - **Look around.** Spin the globe, drag through time, and switch between scents, realms, languages, faiths, climate and ideas.
 - **Go in and meet people.** Pick any inhabited place in any year and walk into the street. People talk to each other there. Tap one to talk to them.
 - **Change someone's mind.** People have opinions, goals and memories, and they ask you things too. What you answer can win them round, and they pass it on.
-- **Live there.** Build a home block by block, gather and trade scents, open a shop, marry, raise children, go to the yearly fair, swim and dive. The other people have purses, jobs and shops of their own.
+- **Live there.** Build a home block by block, gather and trade scents, open a shop, marry (open jars for somebody until you reach 60 friendship, then ask them), raise children, go to the yearly fair, swim and dive. The other people have purses, jobs and shops of their own.
 - **Behave, or do not.** People flinch when you hit them, and if you go on they die and stay dead. Somebody real to the simulation is replaced by an heir, and the chronicle says how they went. You are cursed: flowers wilt in your hand, the people who saw it chase you, and wardens come. Run, wait, or pay and say sorry.
 - **Bump into things.** Walls, trees, lamps, benches, people and carts are solid. A moving cart throws you. Crates, bins and balls can be kicked, tip over, roll and bounce. Water carries waves from whatever moves in it, rivers pull you along, and wooden things float.
 - **Die, and come back.** When you die you can only watch from the sky for an hour of real time. After that you wake up as one of your descendants, who inherits what you had.
