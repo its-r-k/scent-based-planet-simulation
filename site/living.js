@@ -125,7 +125,7 @@ function tick(S,W){const r=rng(1);r.set(S.rs);S.t++;
  S.civs.forEach((c,i)=>study(S,i,r,3));for(let k=0;k<9;k++)meet(S,W,r);
  for(const m of S.inbox.filter(m=>m.at<=S.t))hear(S,W,r,m);S.inbox=S.inbox.filter(m=>m.at>S.t);
  if(S.t%7===3)transmit(S,W,r,r.int(S.civs.length));
- for(let i=0;i<S.ppl.length;i++){const p=S.ppl[i];if(S.t>=p.d){const c=born(S,p.v,r,W,p);if(p.m&&typeof Mind!=='undefined')c.m=Mind.make(r,10000+S.t/12,p.m);if(typeof Society!=='undefined')Society.heir(p,c);S.ppl[i]=c;note(S,'life',`${p.n}, ${p.role} of ${S.civs[p.v].n}, ${p.fell?'is killed in the war,':'dies'} aged ${Math.floor((S.t-p.b)/12)}. The jar goes to ${c.n}, who inherits most of the words and a little of the mistrust.`,{c:p.v,a:c.id})}}
+ for(let i=0;i<S.ppl.length;i++){const p=S.ppl[i];if(S.t>=p.d){const c=born(S,p.v,r,W,p);if(p.m&&typeof Mind!=='undefined')c.m=Mind.make(r,10000+S.t/12,p.m);if(typeof Society!=='undefined')Society.heir(p,c);S.ppl[i]=c;note(S,'life',`${p.n}, ${p.role} of ${S.civs[p.v].n}, ${p.slain?'is killed in the street by a stranger,':p.fell?'is killed in the war,':'dies'} aged ${Math.floor((S.t-p.b)/12)}. The jar goes to ${c.n}, who inherits most of the words and a little of the mistrust.`,{c:p.v,a:c.id})}}
  think(S,r);if(typeof Society!=='undefined')Society.month(S,W,r,note);S.rs=r.state()}
 // everybody lives a month: works, rests, talks, or sits and thinks
 function think(S,r){if(typeof Mind==='undefined')return;const y=10000+S.t/12;for(const p of S.ppl)if(!p.m)p.m=Mind.make(r,y);let told=0;

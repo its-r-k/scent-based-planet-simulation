@@ -12,7 +12,8 @@ Mivang is a made-up planet that was simulated, not drawn. Its continents drifted
 - **Go in and meet people.** Pick any inhabited place in any year and walk into the street. People talk to each other there. Tap one to talk to them.
 - **Change someone's mind.** People have opinions, goals and memories, and they ask you things too. What you answer can win them round, and they pass it on.
 - **Live there.** Build a home block by block, gather and trade scents, open a shop, marry, raise children, go to the yearly fair, swim and dive. The other people have purses, jobs and shops of their own.
-- **Behave, or do not.** If you hit somebody you are cursed. Flowers wilt in your hand, the people who saw it chase you, and wardens come if you go on. Run, wait, or pay and say sorry.
+- **Behave, or do not.** People flinch when you hit them, and if you go on they die and stay dead. Somebody real to the simulation is replaced by an heir, and the chronicle says how they went. You are cursed: flowers wilt in your hand, the people who saw it chase you, and wardens come. Run, wait, or pay and say sorry.
+- **Bump into things.** Walls, trees, lamps, benches, people and carts are solid. A moving cart throws you. Crates, bins and balls can be kicked, tip over, roll and bounce. Water carries waves from whatever moves in it, rivers pull you along, and wooden things float.
 - **Die, and come back.** When you die you can only watch from the sky for an hour of real time. After that you wake up as one of your descendants, who inherits what you had.
 - **Walk a capital in 3D.** Eight capitals open in [a bigger 3D version](https://its-r-k.github.io/scent-based-planet-simulation/3d/), with shadows, traffic, day and night, and nine hidden scents. It is about 12 MB.
 - **Nine people with looks of their own.** Play as a lantern keeper, an old warrior, a forager, a climber, a retired soldier or a drone pilot, in the main world or the 3D capitals. You see them from behind, and each has a trick: sleeping flasks, a sword, arrows, darts, a drone, or climbing walls to the roof. In the main world, tap Character to change, or to be yourself in first person. The ones you are not playing walk the streets. So do a mechanic, an inspector and a barista, who will do you a favour.
@@ -62,6 +63,7 @@ Then open http://localhost:8000. There is nothing to install.
 | `src/models/` | The trees, cars, lamps, clothes, faces, textures and the nine characters | Python, in Blender |
 | `src/mind.ts` | How people think | TypeScript |
 | `src/ideas/` | How opinions spread across the map | Rust, compiled to WebAssembly |
+| `site/physics.js` | Solids, loose things, floating and waves | JavaScript |
 | `site/quantum.js` | The quantum processor: gates, entanglement, Grover's search, noise | JavaScript |
 | `src/receiver/` | Finds the picture hidden in a signal | C++, compiled to WebAssembly |
 | `src/transmit/` | Turns signals into sound | Go |

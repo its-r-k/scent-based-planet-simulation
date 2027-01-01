@@ -31,11 +31,14 @@ class Person:
 	var wait := 0.0
 	var down := 0.0
 	var fall := 0.0
+	var hurt := 0.0
+	var dead := 0.0
+	var push := Vector3.ZERO
 	var mad := 0.0
 	var flee := 0.0
 	var fist := 0.0
 	var talk := 0.0
-	var hp := 3
+	var hp := 3.0
 	var line := []
 	var said := 0
 	var warden := false
@@ -55,6 +58,14 @@ var count := {}
 var stage: Node3D
 var walls: Array[Rect2] = []
 var tops: Array[float] = []
+# posts are round: x, z and how thick. Both kinds are looked up by 12 m squares
+var posts: Array[Vector3] = []
+var near_walls := {}
+var near_posts := {}
+var heights := PackedFloat32Array()
+var blow_t := 0.0
+var cdist := 5.0
+const SOLID := {"lamp": .16, "oak": .07, "acacia": .06, "pine": .05, "bench": .6, "bin": .4, "kiosk": .9, "pot": .45, "tent": 1.5, "rock": .5, "turbine": .9}
 var people: Array[Person] = []
 var cars := []
 var me := Person.new()
@@ -310,7 +321,20 @@ func _sky(dt: float) -> void:
 	torch.light_energy = 7.0 * night
 
 # ---------- land
+# the ground as it is drawn: flat triangles six metres wide
 func H(x: float, z: float) -> float:
+	if heights.is_empty(): return _land(x, z)
+	var a := clampf(x / 6.0 + 70, 0, 139.99)
+	var b := clampf(z / 6.0 + 70, 0, 139.99)
+	var i := int(a)
+	var j := int(b)
+	var u := a - i
+	var v := b - j
+	var q := j * 141 + i
+	if u + v <= 1: return heights[q] + u * (heights[q + 1] - heights[q]) + v * (heights[q + 141] - heights[q])
+	return heights[q + 142] + (1 - u) * (heights[q + 141] - heights[q + 142]) + (1 - v) * (heights[q + 1] - heights[q + 142])
+
+func _land(x: float, z: float) -> float:
 	var d := maxf(absf(x), absf(z)) - 152.0
 	var k := smoothstep(0.0, 110.0, d)
 	var hill := (noise.get_noise_2d(x + ci * 900, z) * .9 + .32) * 46.0 + noise.get_noise_2d(x * 4, z * 4 + ci * 300) * 5.0
@@ -323,6 +347,7 @@ func _city() -> void:
 	add_child(stage)
 	city = world.cities[ci]
 	rng.seed = int(city.cap) * 31 + 5
+	heights.clear(); posts.clear(); near_walls.clear(); near_posts.clear()
 	walls.clear(); tops.clear(); lamps.clear(); people.clear(); cars.clear(); scents.clear(); live.clear()
 	found = 0; curse = 0; level = 0; hp = 100; speaker = null; aim_to = null; drone_to = null; shots.clear(); puffs.clear(); spring = 0; quick = 0
 	var warm: bool = city.biome in ["rainforest", "savanna", "desert", "monsoon forest"]
@@ -343,6 +368,7 @@ func _city() -> void:
 				var q := j * n + i
 				I.append_array([q, q + 1, q + n, q + 1, q + n + 1, q + n])
 	var a := []
+	for v in V: heights.append(v.y)
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_INDEX] = I
 	var gm := ArrayMesh.new()
@@ -367,6 +393,7 @@ func _city() -> void:
 	var put := func(k: String, p: Vector3, yaw: float, sc: Vector3, col := WHITE) -> void:
 		if not S.has(k): S[k] = []
 		S[k].append([Transform3D(Basis(Vector3.UP, yaw).scaled_local(sc), p), col])
+		if SOLID.has(k) and p.y < 60: posts.append(Vector3(p.x, p.z, SOLID[k] * sc.x))
 	var one := Vector3.ONE
 	var roof := Color(city.roof)
 	roof.a = 0
@@ -467,6 +494,13 @@ func _city() -> void:
 			mi.multimesh.set_instance_transform(i, S[k][i][0])
 			mi.multimesh.set_instance_custom_data(i, S[k][i][1])
 		stage.add_child(mi)
+	for i in walls.size():
+		var w := walls[i].grow(1)
+		for a2 in range(floori(w.position.x / 12), floori(w.end.x / 12) + 1):
+			for b2 in range(floori(w.position.y / 12), floori(w.end.y / 12) + 1): near_walls.get_or_add(Vector2i(a2, b2), []).append(i)
+	for i in posts.size():
+		for a2 in range(floori((posts[i].x - 2) / 12), floori((posts[i].x + 2) / 12) + 1):
+			for b2 in range(floori((posts[i].y - 2) / 12), floori((posts[i].y + 2) / 12) + 1): near_posts.get_or_add(Vector2i(a2, b2), []).append(i)
 	# everything that moves
 	for k in PARTS + ["car", "blades", "ball", "flower"]:
 		var mi := _multi(k, 90 if k in ["leg", "arm", "hand"] else 64)
@@ -565,8 +599,10 @@ func _person(info: Dictionary) -> Person:
 # ---------- moving about
 func _corner(n: Vector4i) -> Vector3: return Vector3(n.x * GRID + n.z * 6.9, 0, n.y * GRID + n.w * 6.9)
 
+func _cell(x: float, z: float) -> Vector2i: return Vector2i(floori(x / 12), floori(z / 12))
+
 func _solve(p: Vector3, r := .45) -> Vector3:
-	for i in walls.size():
+	for i in near_walls.get(_cell(p.x, p.z), []):
 		if p.y > tops[i] - .4: continue
 		var q := walls[i].grow(r)
 		if not q.has_point(Vector2(p.x, p.z)): continue
@@ -579,11 +615,19 @@ func _solve(p: Vector3, r := .45) -> Vector3:
 		elif m == ri: p.x = q.end.x
 		elif m == t: p.z = q.position.y
 		else: p.z = q.end.y
+	if p.y < H(p.x, p.z) + 2.5:
+		for i in near_posts.get(_cell(p.x, p.z), []):
+			var o := Vector2(p.x - posts[i].x, p.z - posts[i].y)
+			var m := posts[i].z + r * .8
+			if o.length_squared() >= m * m: continue
+			o = o.normalized() * m if o.length() > .001 else Vector2(m, 0)
+			p.x = posts[i].x + o.x
+			p.z = posts[i].y + o.y
 	return p
 
 func _floor(p: Vector3) -> float:
 	var y := H(p.x, p.z)
-	for i in walls.size():
+	for i in near_walls.get(_cell(p.x, p.z), []):
 		if p.y > tops[i] - .5 and walls[i].grow(.2).has_point(Vector2(p.x, p.z)): y = maxf(y, tops[i])
 	return y
 
@@ -598,6 +642,7 @@ func _go(f: Person, to: Vector3, v: float, dt: float) -> bool:
 	return true
 
 func _folk(dt: float) -> void:
+	var gone: Array[Person] = []
 	for f in people:
 		f.moving = false
 		f.running = false
@@ -607,6 +652,29 @@ func _folk(dt: float) -> void:
 		var to := me.pos - f.pos
 		to.y = 0
 		var d := to.length()
+		if f.push.length() > .1:
+			f.pos = _solve(f.pos + f.push * dt)
+			f.pos.y = maxf(H(f.pos.x, f.pos.z), SEA - 1.0)
+			f.push *= exp(-dt * 6)
+		f.hurt = maxf(0, f.hurt - dt)
+		if f.dead > 0:
+			f.dead += dt
+			f.fall = minf(1, f.fall + dt * 3.5)
+			if f.dead > 40 and d > 30: gone.append(f)
+			continue
+		if f.hurt > 0:
+			if f.hurt <= dt and curse > 0:
+				if f.ph > 4 or f.warden: f.mad = 14
+				else: f.flee = 8
+			continue
+		# nobody stands inside anybody else
+		if d < .8 and d > .01 and absf(me.pos.y - f.pos.y) < 1.6 and f != speaker:
+			f.pos = _solve(f.pos - to / d * (.8 - d) * .5)
+			me.pos = _solve(me.pos + to / d * (.8 - d) * .5)
+		for o in people:
+			if o == f or o.dead > 0: continue
+			var e := o.pos - f.pos
+			if absf(e.x) < .7 and absf(e.z) < .7 and e.length() > .01: f.pos = _solve(f.pos - e.normalized() * (.7 - minf(.7, e.length())) * minf(1, dt * 8))
 		if f.down > 0:
 			f.down -= dt
 			f.fall = minf(1, f.fall + dt * 4) if f.down > .5 else maxf(0, f.fall - dt * 2.5)
@@ -654,6 +722,13 @@ func _folk(dt: float) -> void:
 			f.goal = _corner(n) + Vector3(rng.randf_range(-.8, .8), 0, rng.randf_range(-.8, .8))
 			if rng.randf() < .3: f.wait = rng.randf_range(1, 5)
 
+	for f in gone:
+		people.erase(f)
+		# somebody else walks in from the edge of the city
+		if not f.warden and not f.hero:
+			var n := _person(city.people[rng.randi() % city.people.size()])
+			people.append(n)
+
 func _cars(dt: float) -> void:
 	for i in cars.size():
 		var c: Dictionary = cars[i]
@@ -675,7 +750,30 @@ func _cars(dt: float) -> void:
 		var r: Vector3 = me.pos - c.p
 		var fwd := r.dot(dir)
 		var lat := r.dot(Vector3(dir.z, 0, -dir.x))
-		if absf(fwd) < 2.5 and absf(lat) < 1.4 and me.pos.y < 1.4: me.pos += Vector3(dir.z, 0, -dir.x) * (1.4 * signf(lat) - lat)
+		c.rock = c.get("rock", 0.0) * exp(-dt * 3)
+		if absf(fwd) < 2.5 and absf(lat) < 1.4 and me.pos.y < 1.4:
+			# solid: out by the nearest side, and if it was moving you go with it
+			var cross := Vector3(dir.z, 0, -dir.x)
+			if 2.5 - absf(fwd) < 1.4 - absf(lat):
+				me.pos += dir * (2.5 * signf(fwd) - fwd)
+				if fwd > 0 and c.v > 3:
+					vel = dir * c.v * 1.3 + Vector3.UP * minf(6, 2 + c.v * .4)
+					ground = false
+					_hurt(c.v * 3)
+					say_note("A cart hits you.")
+					c.v *= .2
+					c.rock = 1.0
+			else:
+				me.pos += cross * (1.4 * signf(lat) - lat)
+				if c.v > 3:
+					vel += cross * signf(lat) * 4
+					_hurt(4)
+			me.pos = _solve(me.pos)
+		for f in people:
+			var e: Vector3 = f.pos - c.p
+			var a: float = e.dot(dir)
+			var b: float = e.dot(Vector3(dir.z, 0, -dir.x))
+			if f.dead <= 0 and absf(a) < 2.4 and absf(b) < 1.3: f.pos = _solve(f.pos + Vector3(dir.z, 0, -dir.x) * (1.3 * signf(b) - b))
 
 func _me(dt: float) -> void:
 	var k := Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)) + int(Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_LEFT)), int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W)) + int(Input.is_physical_key_pressed(KEY_DOWN)) - int(Input.is_physical_key_pressed(KEY_UP)))
@@ -782,12 +880,17 @@ func _hit() -> void:
 		_:
 			var wide := me.hero == "b"
 			swing = .55 if wide else .4
-			var got: Array[Person] = []
-			for f in people:
-				var r := f.pos - me.pos
-				if f.down <= 0 and r.length() < (3.4 if wide else 2.3) and Vector3(sin(me.yaw), 0, cos(me.yaw)).dot(r.normalized()) > (-.1 if wide else .3): got.append(f)
-			got.sort_custom(func(a, b): return a.pos.distance_squared_to(me.pos) < b.pos.distance_squared_to(me.pos))
-			for i in got.size(): if i == 0 or wide: _strike(got[i], i == 0)
+			blow_t = .18 if wide else .13
+
+# a blow lands part of the way through the swing
+func _land_blow() -> void:
+	var wide := me.hero == "b"
+	var got: Array[Person] = []
+	for f in people:
+		var r := f.pos - me.pos
+		if f.down <= 0 and r.length() < (3.4 if wide else 2.3) and Vector3(sin(me.yaw), 0, cos(me.yaw)).dot(r.normalized()) > (-.1 if wide else .3): got.append(f)
+	got.sort_custom(func(a, b): return a.pos.distance_squared_to(me.pos) < b.pos.distance_squared_to(me.pos))
+	for i in got.size(): if i == 0 or wide: _strike(got[i], i == 0, 2.0 if wide else 1.0)
 
 # things in the air
 func _fly(dt: float) -> void:
@@ -804,7 +907,7 @@ func _fly(dt: float) -> void:
 				if f.down > 0 or hit: continue
 				if Vector2(f.pos.x - s.p.x, f.pos.z - s.p.z).length() < .6 and s.p.y < f.pos.y + 2 and s.p.y > f.pos.y:
 					hit = true
-					if s.k != "flask": _strike(f, true, 5.0 if s.k == "dart" else 0.0)
+					if s.k != "flask": _strike(f, true, 3.0 if s.k == "dart" else 2.0)
 			if hit: break
 		if hit:
 			s.t = -1
@@ -812,7 +915,7 @@ func _fly(dt: float) -> void:
 				var first := true
 				for f in people.duplicate():
 					if f.down <= 0 and f.pos.distance_to(s.p) < 3.6:
-						_strike(f, first, 6.0)
+						_strike(f, first, 2.0)
 						first = false
 				for i in 14: puffs.append({"p": s.p + Vector3(rng.randf_range(-1, 1), .3, rng.randf_range(-1, 1)), "v": Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(.3, 1.6), rng.randf_range(-1.5, 1.5)), "t": 1.6, "c": Color(world.colours[i % 9])})
 	shots = shots.filter(func(s): return s.t > 0)
@@ -833,19 +936,30 @@ func _fly(dt: float) -> void:
 			to = drone_to.pos + Vector3(0, 1.5, 0)
 			if drone_to.down > 0 or to.distance_to(me.pos) > 45: drone_to = null
 			elif drone.distance_to(to) < .9:
-				_strike(drone_to, true)
+				_strike(drone_to, true, 1.5)
 				drone_to = null
 			drone = drone.move_toward(to, dt * 19)
 		else: drone = drone.lerp(to, minf(1, dt * 4))
 
-func _strike(best: Person, first: bool, out := 0.0) -> void:
+func _strike(best: Person, first: bool, pow := 1.0) -> void:
+	if best.dead > 0: return
 	if best == speaker: _hush()
-	best.hp -= 1
+	best.hp -= pow
 	best.flee = 0
-	best.down = maxf(out, 9.0 if best.hp <= 0 else 1.6)
-	if best.hp <= 0: best.hp = 3
+	best.hurt = .45
+	var away := (best.pos - me.pos) * Vector3(1, 0, 1)
+	away = away.normalized() if away.length() > .01 else Vector3(sin(me.yaw), 0, cos(me.yaw))
+	best.yaw = atan2(-away.x, -away.z)
+	best.push = away * (5.5 if best.hp <= 0 else 3.6)
+	for i in (14 if best.hp <= 0 else 5): puffs.append({"p": best.pos + Vector3(rng.randf_range(-.3, .3), 1.2, rng.randf_range(-.3, .3)), "v": Vector3(rng.randf_range(-1, 1), rng.randf_range(.3, 1.5), rng.randf_range(-1, 1)) + away, "t": .9, "c": Color(world.colours[int(best.info.get("love", 0)) % 9])})
+	# dead is dead
+	if best.hp <= 0:
+		best.dead = .01
+		best.down = 1e6
+		best.talk = 0
 	best.mad = 0
 	if curse <= 0: say_note("You are cursed. The people who saw it are coming.")
+	elif best.dead > 0: say_note("%s is dead." % best.info.n)
 	if first: level = mini(5, level + 1)
 	curse = 18.0 + level * 9
 	var n := 0
@@ -855,7 +969,7 @@ func _strike(best: Person, first: bool, out := 0.0) -> void:
 			f.mad = curse
 			n += 1
 		else: f.flee = 7
-	if first: _shout(best)
+	if first and best.dead <= 0: _shout(best)
 	if first and level >= 3 and people.filter(func(q): return q.warden).size() < level - 1:
 		var w := _person({"n": "A warden", "role": "warden", "love": 0})
 		w.warden = true
@@ -969,7 +1083,8 @@ func _add(k: String, t: Transform3D, c: Color) -> void:
 func _body(f: Person, t: float) -> void:
 	var U := 1.52 * f.h
 	var st := sin(t * (12.0 if f.running else 7.5) + f.ph) if f.moving else 0.0
-	var pitch := -f.fall * 1.5 + f.swim * 1.25 + (.12 if f.running else 0.0)
+	var flinch := sin(minf(1, f.hurt / .45) * PI) if f.dead <= 0 else 0.0
+	var pitch := -f.fall * 1.5 - flinch * .55 + f.swim * 1.25 + (.12 if f.running else 0.0)
 	var bob := absf(st) * .025 if f.moving else sin(t * 1.6 + f.ph) * .004
 	var base := Transform3D(Basis(Vector3.UP, f.yaw) * Basis(Vector3.RIGHT, pitch) * Basis.from_scale(Vector3.ONE * U), f.pos + Vector3(0, f.fall * .18 + bob, 0))
 	if f.swim > 0: base = base.translated_local(Vector3(0, -.45 * f.swim, 0))
@@ -987,6 +1102,7 @@ func _body(f: Person, t: float) -> void:
 		elif f.swim > .5: a = -2.4 + sin(t * 4 + e * 1.57) * .9
 		elif f.talk > 0 and e > 0: a = -.8 + sin(t * 5 + f.ph) * .35
 		elif not ground and f == me: a = -2.2
+		if flinch > .05: a = -flinch * (1.9 + e * .3)
 		pt.call("arm", e * .152, .805, 0, a, f.cloth)
 		pt.call("hand", e * .152, .805 - cos(a) * .28, -sin(a) * .28, a, f.skin)
 	pt.call("coat" if f.style in [1, 3] else "jacket", 0, .49, 0, 0, f.cloth)
@@ -1090,6 +1206,9 @@ func _camera(dt: float) -> void:
 		for i in walls.size(): if p.y < tops[i] and walls[i].has_point(Vector2(p.x, p.z)): bad = true
 		if bad: break
 		d += .2
+	# quickly in when something is behind you, slowly out again
+	cdist = lerpf(cdist, d, 1 - exp(-dt * (40.0 if d < cdist else 3.5)))
+	d = cdist
 	cam.position = at - f * d + Vector3(-f.z, 0, f.x).normalized() * .35
 	var wet := me.swim > .5 and me.pos.y < SEA - .9
 	if wet: cam.position.y = minf(cam.position.y, SEA - .3)
@@ -1109,6 +1228,9 @@ func _process(dt: float) -> void:
 	dt = minf(dt, .05)
 	var t := Time.get_ticks_msec() / 1000.0
 	_me(dt)
+	if blow_t > 0:
+		blow_t -= dt
+		if blow_t <= 0: _land_blow()
 	_fly(dt)
 	_folk(dt)
 	_cars(dt)
@@ -1117,7 +1239,7 @@ func _process(dt: float) -> void:
 	_draw_live(t)
 	_hud_step(dt)
 	# a slow phone gets a softer picture, then no shadows, and keeps its speed
-	slow = lerpf(slow, 1.0 if Performance.get_monitor(Performance.TIME_FPS) < 27 else 0.0, dt * .35)
+	slow = lerpf(slow, 1.0 if Performance.get_monitor(Performance.TIME_FPS) < 50 else 0.0, dt * .35)
 	if slow > .8 and t > 8:
 		slow = 0
 		if get_viewport().scaling_3d_scale > .6: get_viewport().scaling_3d_scale -= .2
