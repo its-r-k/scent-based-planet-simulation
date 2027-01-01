@@ -51,6 +51,9 @@ void fragment() {
 			} else if (d < 8.4 || square_) {
 				c = tri(12.0, wp, vec3(0, 1, 0), .3) * vec3(1.0, .96, .9) * 1.35; lay = 12.0; ls = .3;
 				if (d < 5.25) c *= .8;
+				// the floor of nine scents
+				float ring = length(wp.xz - vec2(23.0));
+				if (ring < 9.5) { lay = 13.0; ls = .19; c = pow(texture(surf, vec3(wp.xz * .19, 13.0)).rgb, vec3(1.0)) * .97; if (ring > 9.1) c *= .55; }
 			} else c = g;
 		} else c = g;
 		float beach = (1.0 - smoothstep(-.4, 1.6, wp.y)) * smoothstep(147.0, 158.0, wp.z); c = mix(c, tri(10.0, wp, n, .2) * vec3(1.5, 1.34, 1.02), beach); if (beach > .5) lay = 10.0;
@@ -62,13 +65,14 @@ void fragment() {
 		if (abs(n.y) > .6) c *= tri(6.0, wp, n, .2) * 1.2;
 		else {
 			float u = abs(n.x) > abs(n.z) ? lp.z : lp.x, tall = m == 12.0 ? 3.3 : 3.1, wide = m == 12.0 ? 2.1 : 2.9; vec2 k = vec2(u / wide + 40.0, lp.y / tall), f = fract(k), id = floor(k);
-			vec3 wall = m == 14.0 ? tri(2.0, wp, n, .28) * 1.75 * c : tri(3.0, wp, n, .22) * 1.8 * c;
+			float st = m == 13.0 && hash(floor(wp.xz / 46.0) + 3.0) > .55 ? 14.0 : 3.0;
+			vec3 wall = m == 14.0 ? tri(2.0, wp, n, .28) * 1.75 * c : tri(st, wp, n, st > 4.0 ? .33 : .22) * 1.8 * c;
 			vec2 lo = m == 12.0 ? vec2(.07, .16) : vec2(.27, .3), hi = m == 12.0 ? vec2(.93, .93) : vec2(.73, .8);
 			if (id.y > .5 && f.x > lo.x && f.x < hi.x && f.y > lo.y && f.y < hi.y) {
 				float h = hash(id + floor(wp.xz / 40.0) + n.xz * 7.0), bars = min(abs(f.x - .5), 1.0) < .02 ? .5 : 1.0;
 				c = mix(vec3(.24, .33, .42), vec3(.46, .58, .68), clamp(f.y * .5 + lp.y / 90.0 + h * .15, 0.0, 1.0)) * (1.0 - night * .7) * bars; rough = .12;
 				if (h > .42) em = mix(vec3(1.0, .72, .38), vec3(.95, .85, .7), fract(h * 9.0)) * night * (.28 + h * .42) * bars * smoothstep(0.0, .25, f.y - lo.y + .08);
-			} else { c = wall * (m == 12.0 ? .8 : 1.0); b = bump(m == 14.0 ? 2.0 : 3.0, wp, n, m == 14.0 ? .28 : .22, .8, rough); }
+			} else { c = wall * (m == 12.0 ? .8 : 1.0); b = bump(m == 14.0 ? 2.0 : st, wp, n, m == 14.0 ? .28 : st > 4.0 ? .33 : .22, .8, rough); }
 			c *= mix(.62, 1.0, smoothstep(0.0, 3.0, lp.y));
 		}
 	} else if (m == 11.0) { em = c * (.25 + night * 1.6); }

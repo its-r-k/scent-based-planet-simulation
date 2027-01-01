@@ -66,6 +66,8 @@ Then open http://localhost:8000. There is nothing to install.
 | `src/ideas/` | How opinions spread across the map | Rust, compiled to WebAssembly |
 | `site/physics.js` | Solids, loose things, floating and waves | JavaScript |
 | `site/ground.js`, `site/post.js` | The street: light, shadows, surfaces, mist, glow, colour | JavaScript, WebGL 2 |
+| `site/motion.js`, `src/motion/` | How people walk, run, talk, swim and fight, from recorded movement | JavaScript, C++ |
+| `site/effects.js` | Sparks, splashes and light | JavaScript, WebAssembly |
 | `site/sound.js` | Steps, blows, wind, water, cars, birds, each from where it is | JavaScript |
 | `site/quantum.js` | The quantum processor: gates, entanglement, Grover's search, noise | JavaScript |
 | `src/receiver/` | Finds the picture hidden in a signal | C++, compiled to WebAssembly |
@@ -73,7 +75,7 @@ Then open http://localhost:8000. There is nothing to install.
 | `sim/` | Made the planet and its history | Python, JavaScript |
 | `living/` | Moves the world on each night and answers letters | Shell, JavaScript |
 
-After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`. The models are only rebuilt by hand: `python3 src/models/make.py` and `python3 src/models/heroes.py`, with Blender's `bpy` package, then `node src/models/smooth.js`. `python3 src/textures/make.py <folder>` downloads the surface pictures and packs them. `godot/build.sh` rebuilds `site/3d`, and needs Godot 4.6 with its web export templates.
+After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`. The models are only rebuilt by hand: `python3 src/models/make.py` and `python3 src/models/heroes.py`, with Blender's `bpy` package, then `node src/models/smooth.js` and `node src/models/lod.js`. `python3 src/textures/make.py <folder>` downloads the surface pictures and packs them, `src/textures/noise.mjs` makes the noise picture, and `src/motion/build.sh` bakes the movements; each says at the top what it needs. `godot/build.sh` rebuilds `site/3d`, and needs Godot 4.6 with its web export templates.
 
 To make the planet again from nothing, you need Python with `numba scipy numpy pillow`, plus `espeak-ng` and `ffmpeg` for the voices:
 
@@ -86,3 +88,15 @@ node export.js 11 && node voices.js && node prelive.js 2
 ## Thanks
 
 The surface pictures are from [Poly Haven](https://polyhaven.com) and the recorded steps and blows are from [Kenney](https://kenney.nl). Both give them away under CC0.
+
+These free projects do some of the work:
+
+| Project | What it does here | Licence |
+|---|---|---|
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) | Plainer copies of every model for further off, so that there is less to draw | MIT |
+| [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | Reads the recorded movements, which are by [Quaternius](https://quaternius.com) (CC0) | MIT |
+| [Effekseer](https://github.com/effekseer/Effekseer) | The sparks, splashes and pillar of light, with its own sample effects | MIT |
+| [FastNoiseLite](https://github.com/Auburn/FastNoiseLite) | Clouds, patches of ground, light on the riverbed, and the hills of the 3D cities | MIT |
+| [Material Maker](https://github.com/RodZill4/material-maker) | The mosaic round the censer and the stone houses, from its own examples | MIT |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | Crates, balls, bins and falling bodies in the 3D cities, through Godot | MIT |
+| [Recast](https://github.com/recastnavigation/recastnavigation) | How people in the 3D cities find a way round the houses, through Godot | zlib |

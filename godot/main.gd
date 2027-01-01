@@ -45,6 +45,12 @@ class Person:
 	var swim := 0.0
 	var hero := ""
 	var perk := 0.0
+	var rag: RigidBody3D
+	var way := PackedVector3Array()
+	var way_to := Vector3.ZERO
+	var way_t := 0.0
+	var w := PackedFloat32Array([0, 0, 0, 0])
+	var gait := -1.0
 
 var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
@@ -133,12 +139,16 @@ var smear := Vector2.ZERO
 var night_now := 0.0
 var calm := false
 var hushed := false
+var solids: Node3D
+var eye := Vector3.ZERO
+var moves := {}
 const PLAY := ["a", "b", "c", "d", "e", "f", ""]
 
 func _ready() -> void:
 	noise.seed = 7
 	noise.frequency = .008
 	world = JSON.parse_string(FileAccess.get_file_as_string("res://data/cities.json"))
+	moves = JSON.parse_string(FileAccess.get_file_as_string("res://data/motion.json"))
 	_load_models()
 	if OS.has_feature("web"):
 		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('city')||''")
@@ -211,16 +221,24 @@ func _load_models() -> void:
 		var O := PackedVector3Array()
 		var C := PackedColorArray()
 		var U := PackedVector2Array()
+		V.resize(N); O.resize(N); C.resize(N); U.resize(N)
 		var s := float(q.s) / 32767.0
 		var lift := .72 if String(k).substr(1, 1) == "_" else 1.0 # dark cloth needs help in hard sunlight
-		for t in range(0, N, 3):
-			for e: int in [0, 2, 1]: # Godot winds its triangles the other way round
-				var i: int = t + e
-				V.append(Vector3(p.decode_s16(i * 6), p.decode_s16(i * 6 + 2), p.decode_s16(i * 6 + 4)) * s)
-				O.append(Vector3(n.decode_s8(i * 3), n.decode_s8(i * 3 + 1), n.decode_s8(i * 3 + 2)).normalized())
-				C.append(Color(pow(c[i * 3] / 255.0, lift), pow(c[i * 3 + 1] / 255.0, lift), pow(c[i * 3 + 2] / 255.0, lift)))
-				U.append(Vector2(m.decode_s8(i), 0))
-		meshes[k] = _mesh(V, O, C, U)
+		for i in N:
+			V[i] = Vector3(p.decode_s16(i * 6), p.decode_s16(i * 6 + 2), p.decode_s16(i * 6 + 4)) * s
+			O[i] = Vector3(n.decode_s8(i * 3), n.decode_s8(i * 3 + 1), n.decode_s8(i * 3 + 2)).normalized()
+			C[i] = Color(pow(c[i * 3] / 255.0, lift), pow(c[i * 3 + 1] / 255.0, lift), pow(c[i * 3 + 2] / 255.0, lift))
+			U[i] = Vector2(m.decode_s8(i), 0)
+		# the model, then the plainer copy that meshoptimizer made for further off
+		for l in mini(2, q.i.size()):
+			var raw := Marshalls.base64_to_raw(q.i[l])
+			var I := PackedInt32Array()
+			I.resize(raw.size() / 2)
+			for t in range(0, I.size(), 3): # Godot winds its triangles the other way round
+				I[t] = raw.decode_u16(t * 2)
+				I[t + 1] = raw.decode_u16(t * 2 + 4)
+				I[t + 2] = raw.decode_u16(t * 2 + 2)
+			meshes[k + ("~" if l else "")] = _mesh(V, O, C, U, I)
 	var bx := BoxMesh.new().get_mesh_arrays()
 	var v: PackedVector3Array = bx[Mesh.ARRAY_VERTEX]
 	var no: PackedVector3Array = bx[Mesh.ARRAY_NORMAL]
@@ -249,13 +267,14 @@ func _load_models() -> void:
 	z.resize(V2.size())
 	meshes["ball"] = _mesh(V2, N2, w, z)
 
-func _mesh(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, u: PackedVector2Array) -> ArrayMesh:
+func _mesh(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, u: PackedVector2Array, x := PackedInt32Array()) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
 	a[Mesh.ARRAY_NORMAL] = n
 	a[Mesh.ARRAY_COLOR] = c
 	a[Mesh.ARRAY_TEX_UV] = u
+	if x.size(): a[Mesh.ARRAY_INDEX] = x
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	m.surface_set_material(0, mat)
@@ -561,19 +580,21 @@ func _city() -> void:
 		for a2 in range(floori((posts[i].x - 2) / 12), floori((posts[i].x + 2) / 12) + 1):
 			for b2 in range(floori((posts[i].y - 2) / 12), floori((posts[i].y + 2) / 12) + 1): near_posts.get_or_add(Vector2i(a2, b2), []).append(i)
 	# everything that moves
-	for k in PARTS + ["car", "blades", "ball", "flower"]:
+	for k in PARTS + ["car", "blades", "ball", "flower", "box", "bin"]:
 		var mi := _multi(k, 90 if k in ["leg", "arm", "hand"] else 64)
 		mi.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 200, 1000))
 		mi.multimesh.visible_instance_count = 0
 		live[k] = mi.multimesh
 		stage.add_child(mi)
-	for k in meshes:
-		if k.substr(1, 1) != "_" and k not in ["blade", "arrow"]: continue
+		if meshes.has(k + "~"): _far(k, mi.multimesh.instance_count)
+	for k: String in meshes:
+		if k.ends_with("~") or k.substr(1, 1) != "_" and k not in ["blade", "arrow"]: continue
 		var mi := _multi(k, 16 if k in ["blade", "arrow"] else 2)
 		mi.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 200, 1000))
 		mi.multimesh.visible_instance_count = 0
 		live[k] = mi.multimesh
 		stage.add_child(mi)
+		if meshes.has(k + "~"): _far(k, mi.multimesh.instance_count)
 	for i in 24: people.append(_person(city.people[i % city.people.size()]))
 	for i in 18:
 		cars.append({"ax": i % 2, "k": (i * 5) % 7 - 3, "d": 1 if i % 4 < 2 else -1, "u": rng.randf_range(-130, 130), "v": 0.0, "top": rng.randf_range(7, 11), "c": Color(world.colours[rng.randi() % 9]) * Color(.8, .8, .8, 0), "p": Vector3.ZERO})
@@ -583,6 +604,11 @@ func _city() -> void:
 		var p: Vector3 = spots[i]
 		p.y = H(p.x, p.z)
 		scents.append({"p": p, "k": (i + ci) % 9, "got": false})
+	solids = Node3D.new()
+	solids.set_script(load("res://solids.gd"))
+	stage.add_child(solids)
+	solids.build(self)
+	solids.chart()
 	me = _person({"n": "You", "role": "", "love": 3})
 	me.pos = Vector3(23, 0, 38)
 	me.yaw = PI
@@ -600,10 +626,18 @@ func _city() -> void:
 	say_note("%s, in %s. %s%s" % [city.name, city.people_of, ("Led by " + city.leader + ". ") if city.leader else "", "Nine scents are hidden here."])
 	if picking: _pick(true)
 
+func _far(k: String, n: int) -> void:
+	var mi := _multi(k + "~", n)
+	mi.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 200, 1000))
+	mi.multimesh.visible_instance_count = 0
+	live[k + "~"] = mi.multimesh
+	stage.add_child(mi)
+
 # the one you play as; everyone else from the nine is out walking
 func _become(k: String) -> void:
 	who = k
 	me.hero = k
+	for q in people: if q.hero != "" and q.rag: solids.bury(q)
 	people = people.filter(func(q): return q.hero == "")
 	var i := 0
 	for c: String in city.nine:
@@ -690,9 +724,29 @@ func _floor(p: Vector3) -> float:
 		if p.y > tops[i] - .5 and walls[i].grow(.2).has_point(Vector2(p.x, p.z)): y = maxf(y, tops[i])
 	return y
 
+# is there a house or a post on the straight line?
+func _open(a: Vector3, b: Vector3) -> bool:
+	var d := b - a
+	d.y = 0
+	var n := ceili(d.length() / .8)
+	for i in range(1, n):
+		var p := a + d * (float(i) / n)
+		p.y = .2
+		for j in near_walls.get(_cell(p.x, p.z), []): if tops[j] > .6 and walls[j].grow(.3).has_point(Vector2(p.x, p.z)): return false
+		for j in near_posts.get(_cell(p.x, p.z), []): if Vector2(p.x - posts[j].x, p.z - posts[j].y).length() < posts[j].z + .2: return false
+	return true
+
 func _go(f: Person, to: Vector3, v: float, dt: float) -> bool:
+	if Vector2(to.x - f.pos.x, to.z - f.pos.z).length() < .25: return false
+	# round the corner if something is in the way: Recast knows the streets
+	f.way_t -= dt
+	if f.way_t <= 0 or f.way_to.distance_squared_to(to) > 9:
+		f.way_t = .45 + f.ph * .03
+		f.way_to = to
+		f.way = PackedVector3Array() if _open(f.pos, to) else solids.way(f.pos, to)
+	while f.way.size() > 0 and Vector2(f.way[0].x - f.pos.x, f.way[0].z - f.pos.z).length() < .5: f.way.remove_at(0)
+	if f.way.size() > 0: to = f.way[0]
 	var d := Vector2(to.x - f.pos.x, to.z - f.pos.z)
-	if d.length() < .25: return false
 	f.yaw = lerp_angle(f.yaw, atan2(d.x, d.y), minf(1, dt * 8))
 	d = d.normalized() * minf(v * dt, d.length())
 	f.pos = _solve(f.pos + Vector3(d.x, 0, d.y))
@@ -718,7 +772,10 @@ func _folk(dt: float) -> void:
 		f.hurt = maxf(0, f.hurt - dt)
 		if f.dead > 0:
 			f.dead += dt
-			f.fall = minf(1, f.fall + dt * 3.5)
+			if f.rag:
+				f.pos = f.rag.position - Vector3(0, .25, 0)
+				f.push = Vector3.ZERO
+			else: f.fall = minf(1, f.fall + dt * 3.5)
 			if f.dead > 40 and d > 30: gone.append(f)
 			continue
 		if f.hurt > 0:
@@ -782,6 +839,7 @@ func _folk(dt: float) -> void:
 			if rng.randf() < .3: f.wait = rng.randf_range(1, 5)
 
 	for f in gone:
+		solids.bury(f)
 		people.erase(f)
 		# somebody else walks in from the edge of the city
 		if not f.warden and not f.hero:
@@ -957,6 +1015,7 @@ func _land_blow() -> void:
 		var r := f.pos - me.pos
 		if f.down <= 0 and r.length() < (3.4 if wide else 2.3) and Vector3(sin(me.yaw), 0, cos(me.yaw)).dot(r.normalized()) > (-.1 if wide else .3): got.append(f)
 	got.sort_custom(func(a, b): return a.pos.distance_squared_to(me.pos) < b.pos.distance_squared_to(me.pos))
+	solids.punt(me.pos + Vector3(0, .8, 0), Vector3(sin(me.yaw), 0, cos(me.yaw)), 3.6 if wide else 3.1, 9.0)
 	for i in got.size(): if i == 0 or wide: _strike(got[i], i == 0, 2.0 if wide else 1.0)
 
 # things in the air
@@ -975,9 +1034,11 @@ func _fly(dt: float) -> void:
 				if Vector2(f.pos.x - s.p.x, f.pos.z - s.p.z).length() < .6 and s.p.y < f.pos.y + 2 and s.p.y > f.pos.y:
 					hit = true
 					if s.k != "flask": _strike(f, true, 3.0 if s.k == "dart" else 2.0)
+			if solids.meets(s.p): hit = true
 			if hit: break
 		if hit:
 			s.t = -1
+			solids.punt(s.p, Vector3.ZERO if s.k == "flask" else s.v.normalized(), 5.0 if s.k == "flask" else 1.2, 11.0 if s.k == "flask" else 8.0)
 			if s.k == "flask":
 				var first := true
 				for f in people.duplicate():
@@ -1027,6 +1088,7 @@ func _strike(best: Person, first: bool, pow := 1.0) -> void:
 		best.dead = .01
 		best.down = 1e6
 		best.talk = 0
+		solids.fall(best, best.push)
 	best.mad = 0
 	if curse <= 0: say_note("You are cursed. The people who saw it are coming.")
 	elif best.dead > 0: say_note("%s is dead." % best.info.n)
@@ -1146,6 +1208,7 @@ func _hush() -> void:
 
 # ---------- drawing the things that move
 func _add(k: String, t: Transform3D, c: Color) -> void:
+	if t.origin.distance_squared_to(eye) > 150 and live.has(k + "~"): k += "~"
 	var mm: MultiMesh = live[k]
 	var i: int = count.get(k, 0)
 	if i >= mm.instance_count: return
@@ -1153,38 +1216,83 @@ func _add(k: String, t: Transform3D, c: Color) -> void:
 	mm.set_instance_custom_data(i, c)
 	count[k] = i + 1
 
+# a frame of recorded movement: [left leg, right leg, left arm, right arm, lean, nod, lift]
+func _clip(k: String, u: float) -> Array:
+	var F: Array = moves[k].f
+	var n := F.size()
+	var loop := k.ends_with("Loop")
+	var x := (u - floorf(u)) * n if loop else clampf(u, 0, 1) * (n - 1)
+	var i := int(x)
+	var v := x - i
+	var a: Array = F[i % n]
+	var b: Array = F[(i + 1) % n] if loop else F[mini(i + 1, n - 1)]
+	return [lerpf(a[0], b[0], v), lerpf(a[1], b[1], v), lerpf(a[2], b[2], v), lerpf(a[3], b[3], v), lerpf(a[4], b[4], v), lerpf(a[5], b[5], v), 0.0]
+
+func _blend(a: Array, b: Array, w: float) -> Array:
+	for e in 6: a[e] = lerpf(a[e], b[e], w)
+	return a
+
+# the same rules as site/motion.js
+func _pose(f: Person, t: float, dt: float) -> Array:
+	var ease := func(i: int, v: float, r: float) -> void: f.w[i] += (v - f.w[i]) * (1 - exp(-dt * r))
+	ease.call(0, 1.0 if f.moving else 0.0, 10.0)
+	ease.call(1, 1.0 if f.running else 0.0, 6.0)
+	ease.call(2, 1.0 if f.talk > 0 else 0.0, 6.0)
+	ease.call(3, 1.0 if f.swim > .5 else 0.0, 8.0)
+	if f.gait < 0: f.gait = f.ph
+	f.gait = fmod(f.gait + dt * (minf(10.5, 3 + 1.05 * Vector2(vel.x, vel.z).length()) if f == me else 4.9 + 4.4 * f.w[1]), TAU * 100)
+	var u := f.gait / TAU
+	var a := _clip("Idle_Loop", t / 2.5 + f.ph)
+	a[0] *= .3; a[1] *= .3
+	if f.w[2] > .01:
+		var b := _clip("Idle_Talking_Loop", t / 2.93 + f.ph)
+		b[0] *= .3; b[1] *= .3; b[2] = -.62 + (b[2] + .78) * 2.4; b[3] = -.5 + (b[3] + .92) * 2.6
+		_blend(a, b, f.w[2])
+	if f.w[0] > .01:
+		var b := _clip("Walk_Loop", u)
+		if f.w[1] > .01: _blend(b, _clip("Sprint_Loop", u), f.w[1])
+		if f.w[2] > .3: b[2] = a[2]
+		_blend(a, b, f.w[0])
+	for e in 2: if a[e] > 0: a[e] *= .78
+	a[4] *= .55 * f.w[0] * (.35 + .65 * f.w[1])
+	a[5] *= .3
+	a[6] = -(1 - maxf(cos(a[0]), cos(a[1])))
+	for e in 4: a[e] -= a[4]
+	if f.w[3] > .01:
+		var b := _clip("Swim_Fwd_Loop", t / 1.33 + f.ph)
+		for e in 4: b[e] -= 1.5
+		b[4] = 0.0; b[5] = -.55
+		_blend(a, b, f.w[3])
+	return a
+
 func _body(f: Person, t: float) -> void:
 	var U := 1.52 * f.h
-	var st := sin(t * (12.0 if f.running else 7.5) + f.ph) if f.moving else 0.0
+	var mo := _pose(f, t, get_process_delta_time())
 	var flinch := sin(minf(1, f.hurt / .45) * PI) if f.dead <= 0 else 0.0
-	var pitch := -f.fall * 1.5 - flinch * .55 + f.swim * 1.25 + (.12 if f.running else 0.0)
-	var bob := absf(st) * .025 if f.moving else sin(t * 1.6 + f.ph) * .004
+	var pitch: float = -f.fall * 1.5 - flinch * .5 + f.swim * 1.25 + mo[4]
+	var bob: float = mo[6] * .49 * U + sin(t * 1.6 + f.ph) * .003 if f.dead <= 0 else 0.0
 	var base := Transform3D(Basis(Vector3.UP, f.yaw) * Basis(Vector3.RIGHT, pitch) * Basis.from_scale(Vector3.ONE * U), f.pos + Vector3(0, f.fall * .18 + bob, 0))
 	if f.swim > 0: base = base.translated_local(Vector3(0, -.45 * f.swim, 0))
+	if f.rag: base = Transform3D(f.rag.basis * Basis.from_scale(Vector3.ONE * U), f.rag.position - f.rag.basis.y * .88 * f.h)
 	var pt := func(k: String, x: float, y: float, z: float, tilt: float, c: Color) -> void:
 		_add(k, base * Transform3D(Basis(Vector3.RIGHT, tilt), Vector3(x, y, z)), c)
-	var sw := st * (.95 if f.running else .55)
-	if f.swim > .5: sw = sin(t * 8) * .35
 	if f.hero:
-		_nine(f, t, st, sw, base, pt)
+		_nine(f, t, mo, base, pt)
 		return
 	for e in [-1, 1]:
-		pt.call("leg", e * .052, .49, 0, -e * sw, f.legs)
-		var a: float = e * sw * .85
+		pt.call("leg", e * .052, .49, 0, mo[0 if e > 0 else 1] if f.dead <= 0 else e * .12, f.legs)
+		var a: float = mo[2 if e > 0 else 3] if f.dead <= 0 else -.5 * e - .3
 		if f.fist > 0: a = -1.5 + sin(t * 14 + e) * .5
-		elif f.swim > .5: a = -2.4 + sin(t * 4 + e * 1.57) * .9
-		elif f.talk > 0 and e > 0: a = -.8 + sin(t * 5 + f.ph) * .35
 		elif not ground and f == me: a = -2.2
 		if flinch > .05: a = -flinch * (1.9 + e * .3)
 		pt.call("arm", e * .152, .805, 0, a, f.cloth)
 		pt.call("hand", e * .152, .805 - cos(a) * .28, -sin(a) * .28, a, f.skin)
 	pt.call("coat" if f.style in [1, 3] else "jacket", 0, .49, 0, 0, f.cloth)
-	var nod := sin(t * 4 + f.ph) * .06 if f.talk > 0 else 0.0
-	nod -= f.swim * .8
+	var nod: float = mo[5] + (sin(t * 4 + f.ph) * .06 if f.talk > 0 else 0.0) - flinch * .35
 	pt.call("head", 0, .865, 0, nod, f.skin)
 	pt.call("cap" if f.style == 4 else "bun" if f.style % 2 else "hair", 0, .865, 0, nod, f.hair)
 
-func _nine(f: Person, t: float, st: float, sw: float, base: Transform3D, pt: Callable) -> void:
+func _nine(f: Person, t: float, mo: Array, base: Transform3D, pt: Callable) -> void:
 	var T: Dictionary = world.nine[f.hero]
 	var k := f.hero + "_"
 	var sk := Color(T.skin[0], T.skin[1], T.skin[2], 0)
@@ -1193,12 +1301,13 @@ func _nine(f: Person, t: float, st: float, sw: float, base: Transform3D, pt: Cal
 	var wet := f.swim > .5
 	var climb := mine and not ground and f.hero == "d" and vel.y > 4 and f.moving
 	var back := true
+	var lunge := _clip("Sword_Attack", .12 + u * .55) if u >= 0 and f.w[0] < .4 and not wet else []
 	for e in [-1, 1]:
-		pt.call(k + "leg", e * .058, .49, 0, (sin(t * 9 + e * 1.57) * .5 - .5) if climb else -e * sw, WHITE)
+		pt.call(k + "leg", e * .058, .49, 0, (sin(t * 9 + e * 1.57) * .5 - .5) if climb else lunge[0 if e > 0 else 1] * .6 if lunge.size() else mo[0 if e > 0 else 1], WHITE)
 		var hold: float = T.l if e > 0 else T.r
-		var a: float = e * sw * .85
-		if hold != 0: a = hold + e * sw * .15 + sin(t * 1.3 + f.ph) * .02
-		if wet: a = -2.4 + sin(t * 4 + e * 1.57) * .9
+		var a: float = mo[2 if e > 0 else 3]
+		if hold != 0 and not wet: a = hold + a * .15 + sin(t * 1.3 + f.ph) * .02
+		if wet: pass
 		elif climb: a = -2.6 + sin(t * 9 - e * 1.57) * .5
 		elif u >= 0:
 			match f.hero:
@@ -1209,7 +1318,6 @@ func _nine(f: Person, t: float, st: float, sw: float, base: Transform3D, pt: Cal
 				"f": if e > 0: a = -1.5
 				_: a = -1.5 + sin(t * 14 + e) * .5
 		elif f.fist > 0: a = -1.5 + sin(t * 14 + e) * .5
-		elif f.talk > 0 and e > 0 and hold == 0: a = -.8 + sin(t * 5 + f.ph) * .35
 		elif not ground and mine and hold == 0: a = -2.0
 		pt.call(k + "arm", e * .165, .805, 0, a, sk)
 		var y := .805 - cos(a) * .3
@@ -1220,7 +1328,7 @@ func _nine(f: Person, t: float, st: float, sw: float, base: Transform3D, pt: Cal
 			if f.hero == "b": pt.call("b_item", -.165, y, z, a + 3.0, WHITE)
 			else: pt.call("e_item", -.06, .82, .2, 1.5, WHITE)
 	pt.call(k + "body", 0, .49, 0, 0, WHITE)
-	var nod := (sin(t * 4 + f.ph) * .06 if f.talk > 0 else 0.0) - f.swim * .8
+	var nod: float = mo[5] + (sin(t * 4 + f.ph) * .06 if f.talk > 0 else 0.0)
 	pt.call("head", 0, .865, 0, nod, sk)
 	pt.call(k + "hood", 0, .865, 0, nod, sk)
 	if T.at == "B" and back: pt.call(k + "back", 0, 0, 0, 0, WHITE)
@@ -1232,6 +1340,11 @@ func _nine(f: Person, t: float, st: float, sw: float, base: Transform3D, pt: Cal
 
 func _draw_live(t: float) -> void:
 	count.clear()
+	eye = cam.position
+	for q in solids.loose:
+		var b: RigidBody3D = q.b
+		if b.position.distance_squared_to(eye) > 12000: continue
+		_add({"crate": "box"}.get(q.k, q.k), Transform3D(b.basis * Basis.from_scale(q.z if q.k != "bin" else Vector3.ONE), b.position - b.basis.y * (q.z.y / 2 if q.k != "ball" else 0.0)), q.c)
 	for s in shots:
 		var v: Vector3 = s.v.normalized()
 		if s.k == "flask": _add("ball", Transform3D(Basis.from_scale(Vector3.ONE * .24), s.p), Color(1, .58, .16, 11))
@@ -1241,7 +1354,7 @@ func _draw_live(t: float) -> void:
 	for f in people: if f.pos.distance_squared_to(cam.position) < 32000: _body(f, t)
 	for c in cars:
 		var a: float = (-PI / 2 * c.d) if c.ax == 0 else (0.0 if c.d > 0 else PI)
-		_add("car", Transform3D(Basis(Vector3.UP, a), c.p), c.c)
+		if c.p.distance_squared_to(eye) < 60000: _add("car", Transform3D(Basis(Vector3.UP, a), c.p), c.c)
 	for i in 4:
 		var x := -150 + i * 95
 		var b := Basis(Vector3.UP, .5)

@@ -4,7 +4,11 @@ hollows darkened) and site/data/relief2.webp (which way the surface leans, and h
     pip install pillow numpy
     python src/textures/make.py
 
-Every texture comes from Poly Haven (https://polyhaven.com) and is CC0: free for any use, no credit needed.
+The first thirteen come from Poly Haven (https://polyhaven.com) and are CC0: free for any use, no credit needed.
+The last two are made with Material Maker, from its own examples mosaic.ptex and stone_wall.ptex (MIT):
+
+    material_maker --export-material -o FOLDER --size 512 mosaic.ptex stone_wall.ptex
+    python src/textures/make.py CACHE FOLDER
 """
 import json, os, sys, urllib.request
 import numpy as np
@@ -44,6 +48,19 @@ for name, asset, keep in SETS:
     col.append(np.clip(d, 0, 1))
     rel.append(np.dstack([n[..., 0], n[..., 1], r[..., 0]]))
     print(name, asset, "contrast %.3f" % s, "rough %.2f" % r.mean())
+# the floor of nine scents: every stone of the mosaic takes the colour of the scent it is closest to
+if len(sys.argv) > 2:
+    M = lambda f: np.asarray(Image.open(os.path.join(sys.argv[2], f)).convert("RGB").resize((N, N)), np.float32) / 255
+    SCENTS = np.array([[int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)] for h in "f2b431 ffb9dd 74d886 ee3d86 b56a3f ff6b2c dffaf2 5bb4f5 b7a2fb".split()], np.float32)
+    d, k = M("mosaic_albedo.png"), .62
+    hue = (d - d.mean(2, keepdims=True)) / (np.linalg.norm(d - d.mean(2, keepdims=True), axis=2, keepdims=True) + 1e-4)
+    near = SCENTS - SCENTS.mean(1, keepdims=True); near /= np.linalg.norm(near, axis=1, keepdims=True)
+    pick = SCENTS[(hue[:, :, None] * near).sum(3).argmax(2)]
+    grout = np.clip((d.min(2, keepdims=True) - .55) / .3, 0, 1)
+    col.append(np.clip((pick * k + .1) * (1 - grout) + .42 * grout, 0, 1)); n, r = M("mosaic_normal.png"), M("mosaic_orm.png")
+    rel.append(np.dstack([n[..., 0], n[..., 1], .35 + .5 * grout[..., 0]]))
+    d = M("stone_wall_albedo.png"); d = d / d.mean() * .5; n, r = M("stone_wall_normal.png"), M("stone_wall_orm.png")
+    col.append(np.clip(.5 + (d - .5) * .6, 0, 1)); rel.append(np.dstack([n[..., 0], n[..., 1], r[..., 1]]))
 for f, rows, q in (("surfaces.webp", col, 74), ("relief2.webp", rel, 78)):
     p = os.path.join(OUT, f)
     Image.fromarray((np.concatenate(rows) * 255 + .5).astype(np.uint8)).save(p, quality=q, method=4)
