@@ -75,3 +75,4 @@ body.lf #g-cap,body.lf #dock,body.lf #g-walk{display:none!important}#l-walk{marg
 #l-hud .bad{background:#b3123f;color:#fff}#live-here.wait{background:#fff;color:#1d1019}#l-tools .row.wrap{flex-wrap:wrap}#l-tools button[data-m=sorry]{background:#ffd9e2;color:#5b0a22}
 #gnd::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle,#0000 45%,#b3123fcc)}#gnd.ouch::after{opacity:1}#gnd.dead::after,#gnd.asleep::after{opacity:1;background:#120a10;transition:opacity 1.6s}#gnd.asleep::after{transition:opacity .4s}#gnd.asleep #l-note{z-index:2}
 a.btn{display:inline-grid;place-items:center;text-decoration:none}
+@media(max-width:380px){#l-tools .row{gap:6px}#l-tools .row button{padding-left:14px;padding-right:14px}}
