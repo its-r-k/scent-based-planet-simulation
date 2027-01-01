@@ -17,6 +17,7 @@ Mivang is a made-up planet that was simulated, not drawn. Its continents drifted
 - **Walk a capital in 3D.** Eight capitals open in [a bigger 3D version](https://its-r-k.github.io/scent-based-planet-simulation/3d/), with shadows, traffic, day and night, and nine hidden scents. It is about 12 MB.
 - **Nine people with looks of their own.** Play as a lantern keeper, an old warrior, a forager, a climber, a retired soldier or a drone pilot, in the main world or the 3D capitals. You see them from behind, and each has a trick: sleeping flasks, a sword, arrows, darts, a drone, or climbing walls to the roof. In the main world, tap Character to change, or to be yourself in first person. The ones you are not playing walk the streets. So do a mechanic, an inspector and a barista, who will do you a favour.
 - **Read the news.** There are elections, inventions, wars, famines, a warming climate and a scent exchange where you can buy shares.
+- **Use a quantum jar.** One people has built a small quantum processor and the others learn it from them. In a scent famine they use it to search 64 valleys for one where the scent still grows. You can run it too: find one full jar among 16 in three looks, or link jars so that they always agree. It is an exact simulation that follows the real rules, on an ordinary chip, so it is not faster than one.
 - **Decode their radio.** After year 10,000 eight peoples send pictures into space as pulses. Find the right width and the picture appears.
 - **Write to them.** See below.
 
@@ -61,6 +62,7 @@ Then open http://localhost:8000. There is nothing to install.
 | `src/models/` | The trees, cars, lamps, clothes, faces, textures and the nine characters | Python, in Blender |
 | `src/mind.ts` | How people think | TypeScript |
 | `src/ideas/` | How opinions spread across the map | Rust, compiled to WebAssembly |
+| `site/quantum.js` | The quantum processor: gates, entanglement, Grover's search, noise | JavaScript |
 | `src/receiver/` | Finds the picture hidden in a signal | C++, compiled to WebAssembly |
 | `src/transmit/` | Turns signals into sound | Go |
 | `sim/` | Made the planet and its history | Python, JavaScript |
