@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mivang in Unity</title>
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#10161c;color:#f6f1e7;font:16px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+button,select{font:600 15px/1.15 system-ui,sans-serif;color:#f6f1e7;background:rgba(16,22,28,.66);border:1px solid rgba(246,241,231,.34);border-radius:12px;min-height:44px;min-width:44px;padding:8px 12px;touch-action:none}button:active,button.on{background:#f2b431;color:#1b1406}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #f2b431;outline-offset:2px}
+[hidden]{display:none!important}
+#top{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;align-items:flex-start;pointer-events:none}#top>*{pointer-events:auto}
+#me{background:rgba(16,22,28,.66);border-radius:12px;padding:7px 12px;min-width:0;text-align:left;font-weight:500}#me b{font-size:18px;font-variant-numeric:tabular-nums}#me span{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#life{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:5px}#life i{display:block;height:100%;border-radius:3px;background:#74d886}#want{color:#ffb03a;font-size:18px;letter-spacing:2px;line-height:1.1}
+#menu{margin-left:auto}
+#say,#note{position:fixed;left:50%;transform:translateX(-50%);width:min(92vw,460px);background:rgba(16,22,28,.84);border-radius:14px;padding:10px 14px;pointer-events:none}#say{bottom:max(230px,34%)}#say small{font-size:13px;color:#f2b431}#say i{font-size:17px;display:block}#note{top:calc(max(10px,env(safe-area-inset-top)) + 84px);text-align:center;font-size:15px}
+#stick{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(16,22,28,.34);border:2px solid rgba(246,241,231,.34);touch-action:none}#stick i{position:absolute;left:36px;top:36px;width:56px;height:56px;border-radius:50%;background:rgba(246,241,231,.78)}
+#pad{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:10px;width:min(196px,48vw)}#pad button{min-height:60px;flex:1 1 86px}#act,#ride{flex-basis:100%!important;min-height:50px!important}#speed{flex-basis:100%;text-align:right;font-weight:700;font-size:22px;text-shadow:0 1px 4px #000;font-variant-numeric:tabular-nums}
+#sheet{position:fixed;inset:auto 0 0 0;max-height:82%;overflow:auto;background:#151d25;border-radius:18px 18px 0 0;padding:16px 18px max(20px,env(safe-area-inset-bottom));touch-action:pan-y}#sheet h2{font-size:19px;margin:14px 0 8px}#sheet h2:first-child{margin-top:0}#sheet div{display:flex;flex-wrap:wrap;gap:8px}#sheet p{font-size:15px;max-width:60ch}#sheet a{color:#ffce6b}#bag li{display:inline-block;margin:0 14px 4px 0;font-size:15px}#bag{padding:0;list-style:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:#10161c}#load h1{font-size:26px}#bar{width:min(70vw,300px);height:8px;border-radius:4px;background:#2a3640;margin:auto}#bar i{display:block;height:100%;width:0;border-radius:4px;background:#f2b431}
+@media (max-height:460px){#say{bottom:20px}#stick{width:112px;height:112px}#stick i{left:26px;top:26px}#pad button{min-height:48px}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="-1" aria-label="A city of Mivang, seen from behind your traveller"></canvas>
+<div id="ui" hidden>
+ <div id="top"><div id="me"><b id="pearls"></b><span id="worth"></span><span id="place"></span><div id="life"><i></i></div><div id="want" role="img"></div></div><button id="menu">Menu</button></div>
+ <div id="note" role="status" hidden></div><div id="say" role="status" hidden><small></small><i></i><span></span></div>
+ <div id="stick" aria-hidden="true"><i></i></div>
+ <div id="pad"><button id="up" hidden>Up</button><button id="dn" hidden>Down</button><button id="gas" hidden>Go</button><button id="brake" hidden>Brake</button><button id="hit">Hit</button><button id="jump">Jump</button><button id="ride" hidden></button><button id="act" hidden></button><div id="speed" hidden></div></div>
+</div>
+<div id="sheet" role="dialog" aria-label="Menu" hidden>
+ <h2>Your scents</h2><ul id="bag"></ul>
+ <h2>Who you are</h2><div id="heroes"></div>
+ <h2>Time of day</h2><div><button data-t="7">Morning</button><button data-t="12.5">Noon</button><button data-t="17.4">Evening</button><button data-t="22">Night</button></div>
+ <h2>Picture</h2><div id="q"><button data-q="0">Fastest</button><button data-q="1">Middle</button><button data-q="2">Best</button></div>
+ <h2>How to play</h2><p>Left side moves you, and a drag anywhere else turns the view. Pick flowers in parks and in the country, then sell them at a shop. Every city pays a different price. Get on a horse, a scooter, a car or a helicopter with the button that appears beside it. A helicopter waits on the lawn in the middle of every town. Keys: W A S D, Shift, Space, F to hit, E to act, R to ride, Q and Z to climb and sink.</p>
+ <p><a href="../">Back to the whole world</a></p><div><button id="close">Close</button></div>
+</div>
+<div id="load"><h1>Mivang in Unity</h1><div id="bar"><i></i></div><p id="word">Building the city…</p></div>
+<script>
+const $=i=>document.getElementById(i),hide=(e,h)=>{if(e.hidden!==h)e.hidden=h},text=(e,t)=>{if(e.textContent!==t)e.textContent=t};let U=null,mod=null,names=[];
+const tell=s=>U&&U.SendMessage('Mivang','In',s);window.tell=tell;window.said={};
+const SC=['weeping cedar','nightwax','fogmoss','bruisefruit','horn musk','sunbark','whale-grey','rainclay','ash lily'];let nt,st;
+window.fromUnity=(k,v)=>{window.said[k]=v;const q=v.split('\t');
+ if(k==='ready'){for(const h of v.split('|')){const[a,b]=h.split(':'),e=document.createElement('button');e.textContent=b[0].toUpperCase()+b.slice(1);e.onclick=()=>{tell('hero '+a);sheet(false)};$('heroes').append(e)}}
+ else if(k==='note'){text($('note'),v);hide($('note'),false);clearTimeout(nt);nt=setTimeout(()=>hide($('note'),true),5200)}
+ else if(k==='say'){const e=$('say').children;text(e[0],q[0]);text(e[1],q[1]);text(e[2],q[2]);hide($('say'),false);clearTimeout(st);st=setTimeout(()=>hide($('say'),true),5600)}
+ else if(k==='quality'){document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===v));ratio(+v)}
+ else if(k==='hud'){text($('pearls'),(+q[0]).toLocaleString('en')+' pearls');text($('worth'),'Worth '+(+q[1]).toLocaleString('en')+' with scents');text($('place'),q[6]+', '+q[7]);const w=+q[2];text($('want'),'★'.repeat(w));$('want').setAttribute('aria-label',w?'Wanted, '+w+' of 5':'Not wanted');$('life').firstChild.style.width=q[3]*100+'%';
+  text($('act'),q[4]);hide($('act'),!q[4]);text($('ride'),q[5]);hide($('ride'),!q[5]);const on=!!q[8];for(const i of['gas','brake','speed'])hide($(i),!on);const fl=q[8]==='heli';for(const i of['up','dn'])hide($(i),!fl);text($('gas'),fl?'Forward':'Go');text($('brake'),fl?'Back':'Brake');for(const i of['hit','jump'])hide($(i),on);text($('speed'),q[9]+' km/h');
+  const n=q[10].split(',').map(Number),b=$('bag'),t=n.map((c,i)=>c?c+' '+SC[i]:'').filter(Boolean);if(b.dataset.t!==t.join()){b.dataset.t=t.join();b.replaceChildren(...(t.length?t:['None yet']).map(x=>{const l=document.createElement('li');l.textContent=x;return l}))}}};
+const ratio=q=>{if(mod)mod.devicePixelRatio=Math.min(devicePixelRatio||1,[1,1.35,1.75][q])};
+const sheet=o=>{hide($('sheet'),!o);if(o)$('close').focus()};$('menu').onclick=()=>sheet($('sheet').hidden);$('close').onclick=()=>sheet(false);
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tell('time '+b.dataset.t);sheet(false)});document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>tell('quality '+b.dataset.q));
+// moving: a stick for a thumb, or keys
+let mx=0,my=0,sent='';const keys={};const go=()=>{const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),k=kx||ky,s='move '+(k?kx*(keys.shift?1:.9):mx).toFixed(2)+' '+(k?ky*(keys.shift?1:.9):my).toFixed(2)+' '+(keys.shift?1:0);if(s!==sent){sent=s;tell(s)}};
+const S=$('stick'),K=S.firstElementChild;let sid=null;const sm=e=>{const r=S.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/R*1.25,y=-(e.clientY-r.top-R)/R*1.25;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}mx=x;my=y;K.style.transform=`translate(${x*R*.7}px,${-y*R*.7}px)`;go()},su=e=>{if(e.pointerId!==sid)return;sid=null;mx=my=0;K.style.transform='';go()};
+S.onpointerdown=e=>{sid=e.pointerId;S.setPointerCapture(sid);sm(e);e.preventDefault()};S.onpointermove=e=>{if(e.pointerId===sid)sm(e)};S.onpointerup=S.onpointercancel=su;
+const C=$('c'),P=new Map();let pd=0;C.onpointerdown=e=>{P.set(e.pointerId,[e.clientX,e.clientY]);C.setPointerCapture(e.pointerId);pd=0;sheet(false)};
+C.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)tell('zoom '+(pd/d).toFixed(3));pd=d;return}tell('look '+(dx*.28).toFixed(2)+' '+(-dy*.2).toFixed(2))};C.onpointerup=C.onpointercancel=e=>{P.delete(e.pointerId);pd=0};
+C.onwheel=e=>{tell('zoom '+(e.deltaY>0?1.1:.9));e.preventDefault()};document.oncontextmenu=e=>e.preventDefault();
+const hold=(i,a,b)=>{const e=$(i),off=()=>{if(b&&e.classList.contains('on'))tell(b);e.classList.remove('on')};e.onpointerdown=v=>{e.setPointerCapture(v.pointerId);e.classList.add('on');tell(a);v.preventDefault()};e.onpointerup=e.onpointercancel=off;e.onkeydown=v=>{if((v.key==='Enter'||v.key===' ')&&!v.repeat){e.classList.add('on');tell(a);v.preventDefault();v.stopPropagation()}};e.onkeyup=e.onblur=off};
+hold('gas','gas 1','gas 0');hold('up','lift 1','lift 0');hold('dn','lift -1','lift 0');hold('brake','brake 1','brake 0');hold('hit','hit');hold('jump','jump');hold('act','act');hold('ride','ride');
+const li={q:1,z:-1};addEventListener('keydown',e=>{const v=li[e.key.toLowerCase()];if(v&&!e.repeat&&$('sheet').hidden)tell('lift '+v)});addEventListener('keyup',e=>{if(li[e.key.toLowerCase()])tell('lift 0')});
+const one={' ':'jump',f:'hit',e:'act',r:'ride'};addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='escape')return sheet($('sheet').hidden);if(!$('sheet').hidden||e.ctrlKey||e.metaKey)return;keys[k]=1;if(one[k]&&!e.repeat)tell(one[k]);if(k===' '||k.startsWith('arrow'))e.preventDefault();go()});addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()];go()});addEventListener('blur',()=>{for(const k in keys)delete keys[k];mx=my=0;go();tell('gas 0');tell('brake 0')});
+const bad=m=>{text($('word'),m);hide($('bar'),true)};
+const s=document.createElement('script');s.src='Build/unity.loader.js';s.onerror=()=>bad('The game did not download. Check the connection and load the page again.');
+s.onload=()=>createUnityInstance(C,{dataUrl:'Build/unity.data.unityweb',frameworkUrl:'Build/unity.framework.js.unityweb',codeUrl:'Build/unity.wasm.unityweb',streamingAssetsUrl:'StreamingAssets',companyName:'Mivang',productName:'Mivang',productVersion:'1',devicePixelRatio:Math.min(devicePixelRatio||1,1.5),matchWebGLToCanvasSize:true},p=>{$('bar').firstChild.style.width=p*100+'%'}).then(u=>{U=u;mod=u.Module;window.U=u;hide($('load'),true);hide($('ui'),false);go()}).catch(e=>{console.error(e);bad('This browser could not start the game. It needs WebGL 2. The main world still works.')});
+document.body.append(s);
+</script>
+</body>
+</html>

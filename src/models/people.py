@@ -1,4 +1,4 @@
-"""The people of the street, from a real human shape, and what they ride: a horse and a car.
+"""The people of the street, from a real human shape, and the horse they ride. Cars are in vehicles.py.
 
     python src/models/people.py human_base_meshes_bundle.blend [picture.png]
 
@@ -251,45 +251,6 @@ def hound():  # what comes out at night: long, thin, no nose to speak of. Faces 
     organic("hdleg", {"a": (0, 0, .04, .065, .09), "b": (0, .03, -.22, .038, .05), "c": (0, -.01, -.50, .024, .028), "d": (0, -.05, -.66, .036, .05)}, [("a", "b"), ("b", "c"), ("c", "d")], n=150, fat=1.15)
 
 
-def car():  # 4.35 long, drives towards +x. Sections from nose to tail: x, half width, sill, belt, roof half width, roof
-    m = Model("car", "angle"); DARK, STEEL, GL = (.05, .05, .06), (.62, .63, .66), (.07, .09, .11)
-    X = [(2.17, .60, .36, .58, 0, 0), (2.10, .76, .26, .70, 0, 0), (1.85, .84, .22, .78, 0, 0), (1.40, .87, .21, .84, 0, 0), (.92, .88, .20, .90, 0, 0), (.20, .88, .20, .92, 0, 0), (-.60, .88, .20, .93, 0, 0), (-1.25, .88, .21, .95, 0, 0), (-1.72, .86, .23, .96, 0, 0), (-2.05, .80, .27, .92, 0, 0), (-2.16, .70, .36, .78, 0, 0)]
-    def sec(x, w, lo, hi): return [(x, s * a, z) for s, L in ((1, [(w * .86, lo), (w * .985, lo + (hi - lo) * .22), (w, lo + (hi - lo) * .6), (w * .95, lo + (hi - lo) * .9), (w * .82, hi)]), (-1, [(w * .82, hi), (w * .95, lo + (hi - lo) * .9), (w, lo + (hi - lo) * .6), (w * .985, lo + (hi - lo) * .22), (w * .86, lo)])) for a, z in L]
-    def loft(rows, col, mat, caps=True):
-        n = len(rows[0]); v = np.array([p for r in rows for p in r]); f = [[j * n + i, j * n + (i + 1) % n, j * n + n + (i + 1) % n, j * n + n + i][::-1] for j in range(len(rows) - 1) for i in range(n)]
-        if caps: f += [list(range(n)), [(len(rows) - 1) * n + i for i in range(n)][::-1]]
-        add(m, v, f, col, mat)
-    loft([sec(*x[:4]) for x in X], W, 0)
-    # the glasshouse: dark glass under a painted roof, with painted posts
-    roof = [(.98, .72, .885), (.30, .60, 1.36), (-.15, .605, 1.42), (-.85, .60, 1.41), (-1.35, .585, 1.33), (-1.90, .68, .945)]; low = [(.98, .74), (.45, .78), (0, .785), (-.8, .785), (-1.3, .775), (-1.90, .72)]
-    v = np.array([(x, s * w, .885 + (i > 2) * .05) for i, (x, w) in enumerate(low) for s in (1, -1)] + [(x, s * w, z) for x, w, z in roof for s in (1, -1)]); f = []
-    for i in range(5): a, b = i * 2, i * 2 + 2; f += [[a, b, b + 12, a + 12][::-1], [a + 1, b + 1, b + 13, a + 13]]
-    add(m, v, f, GL, -10); g = lambda i, s: Vector(v[12 + i * 2 + s]); add(m, v, [[12 + i * 2, 12 + i * 2 + 1, 12 + i * 2 + 3, 12 + i * 2 + 2] for i in (0, 4)], GL, -10)
-    top = np.array([(x, s * w * k, z + d) for x, w, z in roof[1:5] for s, k, d in ((1, 1.02, -.005), (1, .8, .035), (-1, .8, .035), (-1, 1.02, -.005))]); add(m, top, [[j * 4 + i, j * 4 + i + 1, j * 4 + i + 5, j * 4 + i + 4] for j in range(3) for i in range(3)], W, 0)
-    def bar(a, b, t, c=W, mat=0): a, b = Vector(a), Vector(b); d = b - a; m.cyl(tuple((a + b) / 2), t, t, d.length, c, mat, 6, tuple(d.to_track_quat("Z", "Y").to_euler()))
-    for s in (1, -1): bar((.98, s * .735, .88), (.30, s * .61, 1.37), .030); bar((-.42, s * .79, .9), (-.42, s * .612, 1.41), .034); bar((-1.35, s * .595, 1.33), (-1.88, s * .70, .95), .048); bar((.9, s * .80, .915), (-1.8, s * .80, .965), .012, STEEL, -10)
-    for x in (-1.32, 1.36):
-        for y in (-.80, .80):
-            m.cyl((x, y * .99, .345), .395, .395, .17, DARK, -10, 18, (math.pi / 2, 0, 0)); m.cyl((x, y * .985, .33), .33, .33, .2, (.03, .03, .035), -10, 18, (math.pi / 2, 0, 0)); m.cyl((x, y * 1.10, .33), .215, .215, .03, STEEL, -10, 14, (math.pi / 2, 0, 0))
-            for k in range(5): m.box((x + math.cos(k * 1.257) * .11, y * 1.118, .33 + math.sin(k * 1.257) * .11), (.16, .012, .035), (.35, .36, .38), -10, (0, -k * 1.257, 0))
-    for s in (1, -1):
-        m.box((2.07, s * .56, .63), (.14, .30, .11), (1, .96, .82), -10, (0, .25, -s * .28), .02); m.box((-2.09, s * .60, .78), (.10, .26, .12), (.75, .06, .06), -10, (0, 0, s * .2), .02); m.box((.72, s * .93, .97), (.10, .16, .10), W, 0, bevel=.02)
-        for x in (.18, -.72): m.box((x - .1, s * .882, .78), (.14, .02, .022), STEEL, -10)
-        for x in (.86, -.40, -1.22): m.box((x, s * .874, .60), (.008, .02, .56), (.25, .25, .27), 0)
-    m.box((2.14, 0, .47), (.08, .94, .13), DARK, -10); m.box((2.13, 0, .30), (.08, 1.3, .07), DARK, -10); m.box((-2.14, 0, .40), (.08, 1.3, .12), DARK, -10)
-    for x in (2.185, -2.185): m.box((x, 0, .46), (.012, .42, .10), (.95, .93, .80), -10)
-    OUTM["car"] = m.finish()
-
-
-def scooter():
-    m = Model("scooter", "angle"); D, S = (.06, .06, .07), (.6, .61, .64)
-    for x in (.62, -.60): m.cyl((x, 0, .24), .24, .24, .10, D, -10, 14, (math.pi / 2, 0, 0)); m.cyl((x, 0, .24), .13, .13, .115, S, -10, 10, (math.pi / 2, 0, 0))
-    m.box((-.46, 0, .50), (.80, .32, .40), W, 0, (0, .06, 0), .09); m.box((.06, 0, .29), (.78, .28, .09), D, -10); m.box((.41, 0, .60), (.10, .36, .68), W, 0, (0, -.28, 0), .04); m.box((.62, 0, .47), (.34, .15, .09), W, 0, (0, .2, 0), .03)
-    m.box((-.42, 0, .76), (.72, .28, .11), D, -10, (0, .05, 0), .04); m.cyl((.34, 0, .98), .03, .03, .26, S, -10, 7, (0, -.28, 0)); m.cyl((.30, 0, 1.08), .018, .018, .62, D, -10, 7, (math.pi / 2, 0, 0)); m.ball((.43, 0, .99), (.08, .10, .08), W, 0, 2); m.ball((.49, 0, .99), (.04, .06, .05), (1, .96, .8), -10, 1)
-    for y in (-.24, .24): m.cyl((.31, y, 1.20), .008, .008, .2, D, -10, 5); m.ball((.31, y * 1.1, 1.31), (.015, .05, .035), S, -10, 1)
-    m.box((-.90, 0, .60), (.05, .18, .07), (.8, .08, .08), -10); OUTM["scooter"] = m.finish()
-
-
 def balcony():  # 2.4 wide, hangs off a wall that faces -y at y=0; floor at z=0
     m = Model("balcony", "angle"); m.box((0, -.5, -.06), (2.4, 1.0, .12), (.8, .78, .75), 0); D = (.16, .17, .18)
     for y, w, x in ((-.97, 2.36, 0),): m.box((x, y, .98), (w, .04, .04), D, -10); m.box((x, y, .1), (w, .03, .03), D, -10)
@@ -314,7 +275,7 @@ if __name__ == "__main__":
     only = os.environ.get("ONLY", "").split()
     for t in BODIES:
         if not only or "people" in only: person(t)
-    for f in (horse, hound, car, scooter, balcony, cooler, sign):
+    for f in (horse, hound, balcony, cooler, sign):
         if not only or f.__name__ in only: f()
     p = os.path.join(OUT, "models.json"); J = json.load(open(p)); J.update(OUTM); json.dump(J, open(p, "w"), separators=(",", ":"))
     print(len(OUTM), "models", sum(q["n"] for q in OUTM.values()) // 3, "triangles", flush=True)
