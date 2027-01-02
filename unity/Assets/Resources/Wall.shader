@@ -10,7 +10,7 @@ struct Input { float4 col; float4 a; float4 b; float3 worldPos; INTERNAL_DATA };
 void vert(inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.col = v.color; o.a = v.texcoord; o.b = v.texcoord1; }
 float hs(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5); }
 void surf(Input i, inout SurfaceOutputStandard o) {
- float3 tint = GammaToLinearSpace(i.col.rgb); float x = i.a.x, y = i.a.y, st = floor(i.b.x + .5), ch = frac(i.b.y); o.Metallic = 0;
+ float3 tint = GammaToLinearSpace(i.col.rgb); float x = i.a.x, y = i.a.y, st = floor(i.b.x + .5), ch = floor(i.b.y * 61 + .5) / 61; o.Metallic = 0;
  if (i.b.x < -.5) { float3 t = tex2D(_Plain, i.a.xy * .25).rgb; o.Albedo = tint * lerp(.75, 1.25, t.g); o.Smoothness = .15; return; }
  float2 d = st < .5 ? float2(14, 8) : float2(6, 6), uv = (st < .5 ? float2(x * 2, (y - 4.3) / 3) : float2(x + .5, (y - 4.3) / 3 + .5)) / d, dx = ddx(uv), dy = ddy(uv); float3 t, n;
  if (st < .5) { t = tex2Dgrad(_W0, uv, dx, dy).rgb; n = tex2Dgrad(_N0, uv, dx, dy).rgb; } else if (st < 1.5) { t = tex2Dgrad(_W1, uv, dx, dy).rgb; n = tex2Dgrad(_N1, uv, dx, dy).rgb; } else if (st < 2.5) { t = tex2Dgrad(_W2, uv, dx, dy).rgb; n = tex2Dgrad(_N2, uv, dx, dy).rgb; } else { t = tex2Dgrad(_W3, uv, dx, dy).rgb; n = tex2Dgrad(_N3, uv, dx, dy).rgb; }

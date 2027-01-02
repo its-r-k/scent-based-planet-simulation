@@ -133,7 +133,7 @@ public class World : MonoBehaviour
                 while (to - from > 9)
                 {
                     float w = Mathf.Min(to - from, 14 + rnd() * 13); if (to - from - w < 9) w = to - from; float dp = 15 + rnd() * 2.5f; int fl = Mathf.Max(2, Mathf.RoundToInt(Mathf.Lerp(20, 3, d / 330) * (.35f + rnd() * .95f))); float h = 4.3f + fl * 3; int st = fl > 9 && rnd() < .55f ? 0 : 1 + (int)(rnd() * 2.99f);
-                    var tint = city.walls[(int)(rnd() * 2.99f)] * (.82f + rnd() * .3f); tint.a = 1; var at = new Vector3(60, K - .3f, 60) + rot * new Vector3(from + w / 2, 0, 50 - dp / 2); wa.Walls(at, f % 2 == 0 ? w : dp, h + .3f, f % 2 == 0 ? dp : w, 3.1f, tint, st, rnd());
+                    var tint = city.walls[(int)(rnd() * 2.99f)] * (.82f + rnd() * .3f); tint.a = 1; var at = new Vector3(60, K - .3f, 60) + rot * new Vector3(from + w / 2, 0, 50 - dp / 2); wa.Walls(at, f % 2 == 0 ? w : dp, h + .3f, f % 2 == 0 ? dp : w, 3.1f, tint, st, Mathf.Floor(rnd() * 60) / 61);
                     var top = at + Vector3.up * (h + .25f); var sz = f % 2 == 0 ? new Vector3(w, .7f, dp) : new Vector3(dp, .7f, w); wa.Box(top, sz, Color.Lerp(tint, city.roof, .55f)); wa.Box(top + new Vector3((rnd() - .5f) * 5, .6f, (rnd() - .5f) * 5), new Vector3(3 + rnd() * 2, 2.4f, 3 + rnd() * 2), Color.Lerp(tint, Color.grey, .5f)); if (fl > 12) wa.Box(top + Vector3.up * .6f, new Vector3(.16f, 8 + rnd() * 8, .16f), Color.grey);
                     if (rnd() < .7f) th.Add("rooftop", top + new Vector3(2, .7f, -2), rot, Vector3.one, Color.white, 2);
                     Solid(T_, at + Vector3.up * (h / 2), new Vector3(sz.x, h + .6f, sz.z));
