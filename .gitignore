@@ -5,3 +5,8 @@ living/replies.json
 site/signals/*.wav
 src/ideas/target/
 src/ideas/Cargo.lock
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/UserSettings/
+build/
