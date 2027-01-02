@@ -26,14 +26,14 @@ button,select{font:600 15px/1.15 system-ui,sans-serif;color:#f6f1e7;background:r
  <div id="top"><div id="me"><b id="pearls"></b><span id="worth"></span><span id="place"></span><div id="life"><i></i></div><div id="want" role="img"></div></div><button id="menu">Menu</button></div>
  <div id="note" role="status" hidden></div><div id="say" role="status" hidden><small></small><i></i><span></span></div>
  <div id="stick" aria-hidden="true"><i></i></div>
- <div id="pad"><button id="gas" hidden>Go</button><button id="brake" hidden>Brake</button><button id="hit">Hit</button><button id="jump">Jump</button><button id="ride" hidden></button><button id="act" hidden></button><div id="speed" hidden></div></div>
+ <div id="pad"><button id="up" hidden>Up</button><button id="dn" hidden>Down</button><button id="gas" hidden>Go</button><button id="brake" hidden>Brake</button><button id="hit">Hit</button><button id="jump">Jump</button><button id="ride" hidden></button><button id="act" hidden></button><div id="speed" hidden></div></div>
 </div>
 <div id="sheet" role="dialog" aria-label="Menu" hidden>
  <h2>Your scents</h2><ul id="bag"></ul>
  <h2>Who you are</h2><div id="heroes"></div>
  <h2>Time of day</h2><div><button data-t="7">Morning</button><button data-t="12.5">Noon</button><button data-t="17.4">Evening</button><button data-t="22">Night</button></div>
  <h2>Picture</h2><div id="q"><button data-q="0">Fastest</button><button data-q="1">Middle</button><button data-q="2">Best</button></div>
- <h2>How to play</h2><p>Left side moves you, and a drag anywhere else turns the view. Pick flowers in parks and in the country, then sell them at a shop. Every city pays a different price. Get on a horse, a scooter or a car with the button that appears beside it. Keys: W A S D, Shift, Space, F to hit, E to act, R to ride.</p>
+ <h2>How to play</h2><p>Left side moves you, and a drag anywhere else turns the view. Pick flowers in parks and in the country, then sell them at a shop. Every city pays a different price. Get on a horse, a scooter, a car or a helicopter with the button that appears beside it. A helicopter waits on the lawn in the middle of every town. Keys: W A S D, Shift, Space, F to hit, E to act, R to ride, Q and Z to climb and sink.</p>
  <p><a href="../">Back to the whole world</a></p><div><button id="close">Close</button></div>
 </div>
 <div id="load"><h1>Mivang in Unity</h1><div id="bar"><i></i></div><p id="word">Building the city…</p></div>
@@ -47,7 +47,7 @@ window.fromUnity=(k,v)=>{window.said[k]=v;const q=v.split('\t');
  else if(k==='say'){const e=$('say').children;text(e[0],q[0]);text(e[1],q[1]);text(e[2],q[2]);hide($('say'),false);clearTimeout(st);st=setTimeout(()=>hide($('say'),true),5600)}
  else if(k==='quality'){document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===v));ratio(+v)}
  else if(k==='hud'){text($('pearls'),(+q[0]).toLocaleString('en')+' pearls');text($('worth'),'Worth '+(+q[1]).toLocaleString('en')+' with scents');text($('place'),q[6]+', '+q[7]);const w=+q[2];text($('want'),'★'.repeat(w));$('want').setAttribute('aria-label',w?'Wanted, '+w+' of 5':'Not wanted');$('life').firstChild.style.width=q[3]*100+'%';
-  text($('act'),q[4]);hide($('act'),!q[4]);text($('ride'),q[5]);hide($('ride'),!q[5]);const on=!!q[8];for(const i of['gas','brake','speed'])hide($(i),!on);for(const i of['hit','jump'])hide($(i),on);text($('speed'),q[9]+' km/h');
+  text($('act'),q[4]);hide($('act'),!q[4]);text($('ride'),q[5]);hide($('ride'),!q[5]);const on=!!q[8];for(const i of['gas','brake','speed'])hide($(i),!on);const fl=q[8]==='heli';for(const i of['up','dn'])hide($(i),!fl);text($('gas'),fl?'Forward':'Go');text($('brake'),fl?'Back':'Brake');for(const i of['hit','jump'])hide($(i),on);text($('speed'),q[9]+' km/h');
   const n=q[10].split(',').map(Number),b=$('bag'),t=n.map((c,i)=>c?c+' '+SC[i]:'').filter(Boolean);if(b.dataset.t!==t.join()){b.dataset.t=t.join();b.replaceChildren(...(t.length?t:['None yet']).map(x=>{const l=document.createElement('li');l.textContent=x;return l}))}}};
 const ratio=q=>{if(mod)mod.devicePixelRatio=Math.min(devicePixelRatio||1,[1,1.35,1.75][q])};
 const sheet=o=>{hide($('sheet'),!o);if(o)$('close').focus()};$('menu').onclick=()=>sheet($('sheet').hidden);$('close').onclick=()=>sheet(false);
@@ -60,7 +60,8 @@ const C=$('c'),P=new Map();let pd=0;C.onpointerdown=e=>{P.set(e.pointerId,[e.cli
 C.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)tell('zoom '+(pd/d).toFixed(3));pd=d;return}tell('look '+(dx*.28).toFixed(2)+' '+(-dy*.2).toFixed(2))};C.onpointerup=C.onpointercancel=e=>{P.delete(e.pointerId);pd=0};
 C.onwheel=e=>{tell('zoom '+(e.deltaY>0?1.1:.9));e.preventDefault()};document.oncontextmenu=e=>e.preventDefault();
 const hold=(i,a,b)=>{const e=$(i),off=()=>{if(b&&e.classList.contains('on'))tell(b);e.classList.remove('on')};e.onpointerdown=v=>{e.setPointerCapture(v.pointerId);e.classList.add('on');tell(a);v.preventDefault()};e.onpointerup=e.onpointercancel=off;e.onkeydown=v=>{if((v.key==='Enter'||v.key===' ')&&!v.repeat){e.classList.add('on');tell(a);v.preventDefault();v.stopPropagation()}};e.onkeyup=e.onblur=off};
-hold('gas','gas 1','gas 0');hold('brake','brake 1','brake 0');hold('hit','hit');hold('jump','jump');hold('act','act');hold('ride','ride');
+hold('gas','gas 1','gas 0');hold('up','lift 1','lift 0');hold('dn','lift -1','lift 0');hold('brake','brake 1','brake 0');hold('hit','hit');hold('jump','jump');hold('act','act');hold('ride','ride');
+const li={q:1,z:-1};addEventListener('keydown',e=>{const v=li[e.key.toLowerCase()];if(v&&!e.repeat&&$('sheet').hidden)tell('lift '+v)});addEventListener('keyup',e=>{if(li[e.key.toLowerCase()])tell('lift 0')});
 const one={' ':'jump',f:'hit',e:'act',r:'ride'};addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='escape')return sheet($('sheet').hidden);if(!$('sheet').hidden||e.ctrlKey||e.metaKey)return;keys[k]=1;if(one[k]&&!e.repeat)tell(one[k]);if(k===' '||k.startsWith('arrow'))e.preventDefault();go()});addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()];go()});addEventListener('blur',()=>{for(const k in keys)delete keys[k];mx=my=0;go();tell('gas 0');tell('brake 0')});
 const bad=m=>{text($('word'),m);hide($('bar'),true)};
 const s=document.createElement('script');s.src='Build/{{{ LOADER_FILENAME }}}';s.onerror=()=>bad('The game did not download. Check the connection and load the page again.');

@@ -26,7 +26,7 @@ public class Game : MonoBehaviour
         sky = gameObject.AddComponent<Sky>(); sky.Begin(); Quality(2);
         money = PlayerPrefs.GetInt("money", 120); hero = PlayerPrefs.GetString("hero", "d"); for (int i = 0; i < 9; i++) scent[i] = PlayerPrefs.GetInt("s" + i, i == 0 ? 2 : 0);
         Vector3 at = new(8.6f, .2f, 20); Become(hero, at); World.I.Around(at, true); parts = new Part_(); var b = new Bag(); b.Add("arrow", Vector3.zero, Quaternion.identity, Vector3.one * 1.6f, Color.white); parts.arrow = b.Make("arrow");
-        Park("car", new(4.2f, .1f, 30), 0, Data.colours[3]); Park("scooter", new(5.1f, .1f, 22), 0, Data.colours[2]); Park("horse", new(4.6f, .1f, 15), 0, new(.62f, .42f, .28f)); ready = true; Sounds();
+        Park("car", new(4.2f, .1f, 30), 0, Data.colours[3]); Park("scooter", new(5.1f, .1f, 22), 0, Data.colours[2]); Park("horse", new(4.6f, .1f, 15), 0, new(.62f, .42f, .28f)); Park("heli", new(-24, .3f, 60), 20, new(.72f, .12f, .12f)); ready = true; Sounds();
         var l = new List<string>(); foreach (var h in Data.heroes) l.Add(h.k + ":" + h.role); MivangTell("ready", string.Join("|", l)); Note("Welcome to " + World.TownAt(at.x, at.z).name + ". Pick scents, sell them, ride anything.");
     }
     Ride Park(string k, Vector3 p, float y, Color c) { var r = Ride.Make(k, p, y, c, crowd); rides.Add(r); return r; }
@@ -47,6 +47,7 @@ public class Game : MonoBehaviour
             case "look": yaw += f(1); pitch = Clamp(pitch - f(2), -28, 70); idle = 0; break;
             case "zoom": dist = Clamp(dist * f(1), 2.2f, 12); break;
             case "gas": gas = q[1] == "1"; break;
+            case "lift": if (On) On.lift = f(1); break;
             case "brake": brake = q[1] == "1"; break;
             case "jump": if (!On) { if (swimming) vy = 3; else if (cc.isGrounded || vy > -.6f && vy <= 0) { vy = 6.4f; Play("step", .5f); } } break;
             case "hit": Hit(); break;
@@ -94,11 +95,12 @@ public class Game : MonoBehaviour
 
     void Mount()
     {
-        if (On) { var r = On; if (Abs(r.v) > 6) { Note("Slow down first."); return; } r.driven = false; r.v = 0; On = null; Me.seat = null; Me.transform.SetParent(transform); Vector3 a = r.transform.position, side = -r.transform.right * (r.k == "car" ? 1.6f : 1.1f); if (Physics.CheckCapsule(a + side + Vector3.up * .6f, a + side + Vector3.up * 1.5f, .25f, 1 | 1 << 9)) side = -side; Me.transform.SetPositionAndRotation(a + side + Vector3.up * .15f, Quaternion.Euler(0, r.Yaw, 0)); cc.enabled = true; vy = 0; return; }
-        var b = Close(); if (!b) return; if (b.traffic) { b.traffic = false; Wanted(1, "You took somebody's car."); } On = b; b.driven = true; b.v = 0; b.rb.isKinematic = false; cc.enabled = false; Me.seat = b.k; yaw = b.Yaw; Me.speed = 0; Me.swim = false; swimming = false; Play("door", .5f); Hud(true);
+        if (On) { var r = On; if (Abs(r.v) > 6) { Note("Slow down first."); return; } if (r.k == "heli" && r.high > 1.5f) { Note("Hold Down and land first."); return; } Show(true); r.lift = 0; r.driven = false; r.v = 0; On = null; Me.seat = null; Me.transform.SetParent(transform); Vector3 a = r.transform.position, side = -r.transform.right * (r.k == "heli" ? 2.2f : r.k == "car" ? 1.6f : 1.1f); if (Physics.CheckCapsule(a + side + Vector3.up * .6f, a + side + Vector3.up * 1.5f, .25f, 1 | 1 << 9)) side = -side; Me.transform.SetPositionAndRotation(a + side + Vector3.up * .15f, Quaternion.Euler(0, r.Yaw, 0)); cc.enabled = true; vy = 0; return; }
+        var b = Close(); if (!b) return; if (b.traffic) { b.traffic = false; Wanted(1, "You took somebody's car."); } On = b; b.driven = true; b.v = 0; b.rb.isKinematic = false; cc.enabled = false; Me.seat = b.k; yaw = b.Yaw; Me.speed = 0; Me.swim = false; swimming = false; Show(b.k is not ("car" or "heli")); if (b.k == "heli") Note("Hold Up until the blades bite. Then Forward."); Play("door", .5f); Hud(true);
     }
-    Ride Close() { Ride b = null; float bd = 3.8f; foreach (var r in rides) if (r && Abs(r.v) < 5) { float d = (r.transform.position - Here).magnitude; if (d < bd) { bd = d; b = r; } } return b; }
-    public void Lost() { On = null; Me.seat = null; Me.transform.SetParent(transform); cc.enabled = true; Warp(new(8.6f, 1, 20)); }
+    Ride Close() { Ride b = null; float bd = 4.2f; foreach (var r in rides) if (r && Abs(r.v) < 5) { float d = (r.transform.position - Here).magnitude; if (d < bd) { bd = d; b = r; } } return b; }
+    void Show(bool o) { foreach (var q in Me.GetComponentsInChildren<Renderer>()) q.enabled = o; }
+    public void Lost() { Show(true); On = null; Me.seat = null; Me.transform.SetParent(transform); cc.enabled = true; Warp(new(8.6f, 1, 20)); }
     public void Crash(float v) { shake = Max(shake, Min(1, v / 18)); Play("crash", Min(1, v / 15)); if (v > 9) Hurt((v - 8) * .25f); }
 
     void Hit()
@@ -156,6 +158,8 @@ public class Game : MonoBehaviour
     void Traffic()
     {
         var p = Here; rides.RemoveAll(r => !r); int n = 0; for (int i = rides.Count - 1; i >= 0; i--) { var r = rides[i]; float d = (r.transform.position - p).magnitude; if (r.traffic) { n++; if (d > 230) { Destroy(r.gameObject); rides.RemoveAt(i); } } else if (d > 420 && r != On) { Destroy(r.gameObject); rides.RemoveAt(i); } }
+        // a helicopter waits on the lawn in the middle of every town
+        { float T = World.TOWN; var pad = new Vector3(Round(p.x / T) * T - 24, .3f, Round(p.z / T) * T + 60); float d = (pad - p).magnitude; if (d is > 60 and < 230 && !rides.Exists(r => r && r.k == "heli" && (r.transform.position - pad).sqrMagnitude < 900)) Park("heli", pad, 20, Data.colours[Random.Range(0, 9)]); }
         if (n >= new[] { 6, 9, 13 }[quality]) return; int bi = RoundToInt(p.x / World.B), bj = RoundToInt(p.z / World.B), a = bi + Random.Range(-1, 2), b = bj + Random.Range(-1, 2); bool z = Random.value < .5f; if (z ? !World.OnX(a, b) : !World.OnZ(a, b)) return; (int, int) A = (a, b), Z = z ? (a, b + 1) : (a + 1, b); if (Random.value < .5f) (A, Z) = (Z, A); var A_ = new Vector3(A.Item1, 0, A.Item2) * World.B; var Z_ = new Vector3(Z.Item1, 0, Z.Item2) * World.B; var dir = (Z_ - A_).normalized; var at = Vector3.Lerp(A_, Z_, .15f + Random.value * .6f) + new Vector3(dir.z, 0, -dir.x) * 2.9f + Vector3.up * .05f; if ((at - p).magnitude < 55 && started > 1 || Physics.CheckSphere(at + Vector3.up, 4, 1 << 9 | 1 << 8)) return;
         var r_ = Park(Random.value < .25f ? "scooter" : "car", at, Atan2(dir.x, dir.z) * Rad2Deg, Random.value < .4f ? Color.HSVToRGB(0, 0, .25f + Random.value * .7f) : Data.colours[Random.Range(0, 9)]); r_.traffic = true; r_.from = A; r_.to = Z; r_.v = 7; if (r_.k == "scooter") { var q = Person.Make(r_.transform, Random.Range(1, 99999), null, null); q.seat = "scooter"; q.gameObject.AddComponent<Sit>().r = r_; }
     }
@@ -176,7 +180,7 @@ public class Game : MonoBehaviour
     }
     void LateUpdate()
     {
-        if (!Me) return; float dt = Time.deltaTime; if (On) Me.transform.SetPositionAndRotation(On.Seat, On.Lie); float v = On ? Abs(On.v) : Me.speed; var at = Here + Vector3.up * (On ? On.k == "horse" ? 2.1f : 1.5f : swimming ? 1.5f : 1.55f); var q = Quaternion.Euler(pitch, yaw, 0); float D = dist * (On ? On.k == "car" ? 1.5f : 1.2f : 1) + (On ? v * .05f : 0); var side = q * Vector3.right * (On ? 0 : .38f); float d = D; if (Physics.SphereCast(at, .22f, (q * Vector3.back * D + side).normalized, out var h, D, 1)) d = Max(.5f, h.distance); near = d < near ? d : Lerp(near, d, 1 - Exp(-dt * 5)); var c = at + (q * Vector3.back * D + side).normalized * near; shake = Max(0, shake - dt * 1.8f); float s = shake * shake; c += new Vector3(Sin(Time.time * 61), Sin(Time.time * 53 + 1), 0) * (.14f * s); Cam.transform.SetPositionAndRotation(c, q * Quaternion.Euler(Sin(Time.time * 47) * 1.6f * s, Sin(Time.time * 43) * 1.6f * s, 0));
+        if (!Me) return; float dt = Time.deltaTime; if (On) Me.transform.SetPositionAndRotation(On.Seat, On.Lie); float v = On ? Abs(On.v) : Me.speed; var at = Here + Vector3.up * (On ? On.k == "heli" ? 2.6f : On.k == "horse" ? 2.1f : 1.5f : swimming ? 1.5f : 1.55f); var q = Quaternion.Euler(pitch, yaw, 0); float D = dist * (On ? On.k == "heli" ? 2.7f : On.k == "car" ? 1.5f : 1.2f : 1) + (On ? v * .05f : 0); var side = q * Vector3.right * (On ? 0 : .38f); float d = D; if (Physics.SphereCast(at, .22f, (q * Vector3.back * D + side).normalized, out var h, D, 1)) d = Max(.5f, h.distance); near = d < near ? d : Lerp(near, d, 1 - Exp(-dt * 5)); var c = at + (q * Vector3.back * D + side).normalized * near; shake = Max(0, shake - dt * 1.8f); float s = shake * shake; c += new Vector3(Sin(Time.time * 61), Sin(Time.time * 53 + 1), 0) * (.14f * s); Cam.transform.SetPositionAndRotation(c, q * Quaternion.Euler(Sin(Time.time * 47) * 1.6f * s, Sin(Time.time * 43) * 1.6f * s, 0));
         kick = Lerp(kick, On ? Clamp01((v - 7) / 20) * 17 : v > 4 ? 5 : 0, 1 - Exp(-dt * 4)); Cam.fieldOfView = (Cam.aspect < 1 ? 66 : 56) + kick;
     }
     float near = 4, stepT;
@@ -189,7 +193,7 @@ public class Game : MonoBehaviour
 
     void Hud(bool now)
     {
-        if (!ready) return; var p = Here; int w = money; for (int i = 0; i < 9; i++) w += scent[i] * Price(i, p); var (l, _) = Near(); var r = On ? null : Close(); var c = World.TownAt(p.x, p.z); int hh = (int)sky.hour, mm = (int)((sky.hour - hh) * 60); var s = $"{money}\t{w}\t{CeilToInt(want)}\t{hpv / 10:0.00}\t{l}\t{(On ? "Get off" : r ? r.k == "horse" ? "Ride horse" : r.k == "scooter" ? "Ride scooter" : r.traffic ? "Take car" : "Drive car" : "")}\t{(World.InTown(p.x, p.z) ? c.name : "Country near " + c.name)}\t{hh:00}:{mm / 5 * 5:00}\t{(On ? On.k : "")}\t{(On ? RoundToInt(Abs(On.v) * 3.6f) : 0)}\t{string.Join(",", scent)}"; if (s != lastHud || now) { lastHud = s; MivangTell("hud", s); }
+        if (!ready) return; var p = Here; int w = money; for (int i = 0; i < 9; i++) w += scent[i] * Price(i, p); var (l, _) = Near(); var r = On ? null : Close(); var c = World.TownAt(p.x, p.z); int hh = (int)sky.hour, mm = (int)((sky.hour - hh) * 60); var s = $"{money}\t{w}\t{CeilToInt(want)}\t{hpv / 10:0.00}\t{l}\t{(On ? "Get off" : r ? r.k == "horse" ? "Ride horse" : r.k == "scooter" ? "Ride scooter" : r.k == "heli" ? "Fly helicopter" : r.traffic ? "Take car" : "Drive car" : "")}\t{(World.InTown(p.x, p.z) ? c.name : "Country near " + c.name)}\t{hh:00}:{mm / 5 * 5:00}\t{(On ? On.k : "")}\t{(On ? RoundToInt(Abs(On.v) * 3.6f) : 0)}\t{string.Join(",", scent)}"; if (s != lastHud || now) { lastHud = s; MivangTell("hud", s); }
     }
 
     // ---- sounds, all of them made here from numbers
@@ -202,7 +206,7 @@ public class Game : MonoBehaviour
         AudioSource Loop(AudioClip c) { var s = gameObject.AddComponent<AudioSource>(); s.clip = c; s.loop = true; s.volume = 0; s.spatialBlend = 0; s.Play(); return s; } wind = Loop(C("wind", 4, t => N(.03f) * (1.6f + Sin(T * t / 4) * .8f) * Min(1, Min(t, 4 - t) * 6))); engine = Loop(C("engine", 1, t => (Sin(T * 55 * t) * .5f + Sin(T * 110 * t) * .3f + Sin(T * 165 * t) * .2f) * .6f));
     }
     void Play(string n, float v) { if (clips.TryGetValue(n, out var c)) au.PlayOneShot(c, v); }
-    void Noise(float dt) { if (!wind) return; float v = On ? Abs(On.v) : Me.speed; wind.volume = Lerp(wind.volume, .10f + Clamp01(v / 28) * .5f, dt * 3); bool e = On && On.k != "horse"; engine.volume = Lerp(engine.volume, e ? .12f + Clamp01(v / 25) * .14f : 0, dt * 5); engine.pitch = .7f + v / 14 % 1.1f + v * .012f; if (On && On.k == "horse" && Abs(v) > 1 && (stepT -= dt * v) < 0) { stepT = v > 6 ? 1.5f : .9f; Play("step", .5f); } }
+    void Noise(float dt) { if (!wind) return; float v = On ? Abs(On.v) : Me.speed; wind.volume = Lerp(wind.volume, .10f + Clamp01(v / 28) * .5f, dt * 3); bool e = On && On.k != "horse"; engine.volume = Lerp(engine.volume, e ? .12f + Clamp01(v / 25) * .14f : 0, dt * 5); engine.pitch = e && On.k == "heli" ? .5f + On.rpm * 1.5f + Sin(Time.time * 68) * .12f * On.rpm : .7f + v / 14 % 1.1f + v * .012f; if (On && On.k == "horse" && Abs(v) > 1 && (stepT -= dt * v) < 0) { stepT = v > 6 ? 1.5f : .9f; Play("step", .5f); } }
 }
 public static class More
 {
