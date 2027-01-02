@@ -8,7 +8,10 @@ The first thirteen come from Poly Haven (https://polyhaven.com) and are CC0: fre
 The last two are made with Material Maker, from its own examples mosaic.ptex and stone_wall.ptex (MIT):
 
     material_maker --export-material -o FOLDER --size 512 mosaic.ptex stone_wall.ptex
-    python src/textures/make.py CACHE FOLDER
+    python src/textures/make.py CACHE FOLDER FACADES
+
+FACADES holds four unpacked sets from ambientCG (https://ambientcg.com, CC0): Facade006, Facade018A, Facade019A and
+Facade020A, each as 1K-JPG. They are the walls of the modern towns, windows and all.
 """
 import json, os, sys, urllib.request
 import numpy as np
@@ -61,6 +64,12 @@ if len(sys.argv) > 2:
     rel.append(np.dstack([n[..., 0], n[..., 1], .35 + .5 * grout[..., 0]]))
     d = M("stone_wall_albedo.png"); d = d / d.mean() * .5; n, r = M("stone_wall_normal.png"), M("stone_wall_orm.png")
     col.append(np.clip(.5 + (d - .5) * .6, 0, 1)); rel.append(np.dstack([n[..., 0], n[..., 1], r[..., 1]]))
+# whole walls. Their colour stays as it is, and the third number of the relief is low only where there is glass
+if len(sys.argv) > 3:
+    for k in ("006", "018A", "019A", "020A"):
+        M = lambda f: np.asarray(Image.open(os.path.join(sys.argv[3], k, f"Facade{k}_1K-JPG_{f}.jpg")).convert("RGB").resize((N, N), Image.LANCZOS), np.float32) / 255
+        n, r = M("NormalGL"), M("Roughness")
+        col.append(np.clip(M("Color") ** .86 * 1.08, 0, 1)); rel.append(np.dstack([n[..., 0], n[..., 1], r[..., 0]]))
 for f, rows, q in (("surfaces.webp", col, 74), ("relief2.webp", rel, 78)):
     p = os.path.join(OUT, f)
     Image.fromarray((np.concatenate(rows) * 255 + .5).astype(np.uint8)).save(p, quality=q, method=4)

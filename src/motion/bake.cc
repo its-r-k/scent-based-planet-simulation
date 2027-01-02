@@ -1,6 +1,7 @@
 // Turns recorded human movement into a few small tables the game can read. Uses ozz-animation.
-// The people here have stiff limbs, so a whole arm or leg becomes one angle: where the hand or foot is, seen from the
-// shoulder or hip. Negative is forwards. Out: for each clip, seconds and frames of [legL, legR, armL, armR, lean, nod, lift].
+// A limb is two stiff parts, so an arm or a leg becomes two angles: how far its upper half swings from the hip or the
+// shoulder, and how far the knee or the elbow is bent. Negative is forwards. Out: for each clip, seconds and frames of
+// [thighL, thighR, armL, armR, lean, nod, lift, kneeL, kneeR, elbowL, elbowR].
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -30,7 +31,7 @@ int main(int n, char** v) {  // bake FOLDER clip:frames ...
   animation::Skeleton sk;
   if (!load(dir + "skeleton.ozz", &sk)) return 1;
   auto id = [&](const char* name) { for (int i = 0; i < sk.num_joints(); i++) if (!strcmp(sk.joint_names()[i], name)) return i; fprintf(stderr, "no %s\n", name); exit(2); };
-  const int hip = id("DEF-hips"), neck = id("DEF-neck"), head = id("DEF-head"), tl = id("DEF-thigh.L"), tr = id("DEF-thigh.R"), fl = id("DEF-foot.L"), fr = id("DEF-foot.R"), toe = id("DEF-toe.L"), al = id("DEF-upper_arm.L"), ar = id("DEF-upper_arm.R"), hl = id("DEF-hand.L"), hr = id("DEF-hand.R");
+  const int kl = id("DEF-shin.L"), kr = id("DEF-shin.R"), el = id("DEF-forearm.L"), er = id("DEF-forearm.R"), hip = id("DEF-hips"), neck = id("DEF-neck"), head = id("DEF-head"), tl = id("DEF-thigh.L"), tr = id("DEF-thigh.R"), fl = id("DEF-foot.L"), fr = id("DEF-foot.R"), toe = id("DEF-toe.L"), al = id("DEF-upper_arm.L"), ar = id("DEF-upper_arm.R"), hl = id("DEF-hand.L"), hr = id("DEF-hand.R");
   ozz::vector<math::SoaTransform> loc(sk.num_soa_joints());
   ozz::vector<math::Float4x4> mod(sk.num_joints());
   auto pose = [&](const animation::Animation& a, float r) {
@@ -54,8 +55,9 @@ int main(int n, char** v) {  // bake FOLDER clip:frames ...
     for (int q = 0; q < N; q++) {
       pose(a, loop ? float(q) / N : float(q) / (N - 1));
       auto swing = [&](int from, int to) { const V p = at(from), e = at(to); return -atan2f((e.z - p.z) * fw, p.y - e.y); };
+      auto bend = [&](int from, int mid, int to) { float d = swing(mid, to) - swing(from, mid); while (d > 3.1416f) d -= 6.2832f; while (d < -3.1416f) d += 6.2832f; return d; };
       const V h = at(hip), c = at(neck), d = at(head);
-      printf("%s[%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f]", q ? "," : "", swing(tl, fl), swing(tr, fr), swing(al, hl), swing(ar, hr), atan2f((c.z - h.z) * fw, c.y - h.y), atan2f((d.z - c.z) * fw, d.y - c.y) - nod0, (h.y - hip0) / tall);
+      printf("%s[%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.3f,%.2f,%.2f,%.2f,%.2f]", q ? "," : "", swing(tl, kl), swing(tr, kr), swing(al, el), swing(ar, er), atan2f((c.z - h.z) * fw, c.y - h.y), atan2f((d.z - c.z) * fw, d.y - c.y) - nod0, (h.y - hip0) / tall, bend(tl, kl, fl), bend(tr, kr, fr), bend(al, el, hl), bend(ar, er, hr));
     }
     printf("]}");
   }

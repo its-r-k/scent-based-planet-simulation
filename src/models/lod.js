@@ -1,10 +1,11 @@
 // The last step for the models: shares corners between triangles, puts them in the order a graphics chip likes, and makes
 // two plainer copies of each part for when it is further off. The work is done by meshoptimizer.
+// Models that have been through it already are left alone.
 // npm install --no-save meshoptimizer && node src/models/lod.js   (after make.py, heroes.py and smooth.js)
 const fs=require('fs'),D=__dirname+'/../../site/data/';
 (async()=>{const{MeshoptSimplifier:S,MeshoptEncoder:E}=await import(process.env.MESHOPT||'meshoptimizer');await S.ready;await E.ready;
 for(const f of['models','heroes']){const J=JSON.parse(fs.readFileSync(D+f+'.json')),T=[0,0,0];let was=0,now=0;
- for(const k in J){const q=J[k],b=x=>Buffer.from(x,'base64'),P=b(q.p),p=new Int16Array(P.buffer.slice(P.byteOffset,P.byteOffset+P.length)),n=new Int8Array(b(q.k)),c=b(q.c),m=new Int8Array(b(q.m));if(q.i)throw Error(f+' is done already: run smooth.js on a fresh copy first');was+=q.n;
+ for(const k in J){const q=J[k],b=x=>Buffer.from(x,'base64'),P=b(q.p),p=new Int16Array(P.buffer.slice(P.byteOffset,P.byteOffset+P.length)),n=new Int8Array(b(q.k)),c=b(q.c),m=new Int8Array(b(q.m));if(q.i)continue;was+=q.n;
   // corners that are the same in every way become one
   const at=new Map(),keep=[],I=new Uint32Array(q.n);for(let i=0;i<q.n;i++){const key=[p[i*3],p[i*3+1],p[i*3+2],n[i*3],n[i*3+1],n[i*3+2],c[i*3],c[i*3+1],c[i*3+2],m[i]].join();let j=at.get(key);if(j==null){j=keep.length;at.set(key,j);keep.push(i)}I[i]=j}
   const V=keep.length,pos=new Float32Array(V*3),att=new Float32Array(V*6);keep.forEach((i,j)=>{for(let e=0;e<3;e++){pos[j*3+e]=p[i*3+e]/32767*q.s;att[j*6+e]=n[i*3+e]/127;att[j*6+3+e]=c[i*3+e]/255}});

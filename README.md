@@ -2,7 +2,7 @@
 
 **[Open it in your browser](https://its-r-k.github.io/scent-based-planet-simulation/)**. It is made for a phone and works on a computer.
 
-![The globe of Mivang with coloured scents blowing across it](docs/globe.png) ![Talking to someone in the street](docs/street.png)
+![The globe of Mivang with coloured scents blowing across it](docs/globe.png) ![A street in one of its cities](docs/street.png)
 
 Mivang is a made-up planet that was simulated, not drawn. Its continents drifted into place, its rivers cut their own valleys, and its people went through 10,000 years of history. Nine scents are the most valuable things in the world, so people fight over them, tax them, fake them and lose them for good.
 
@@ -10,9 +10,14 @@ Mivang is a made-up planet that was simulated, not drawn. Its continents drifted
 
 - **Look around.** Spin the globe, drag through time, and switch between scents, realms, languages, faiths, climate and ideas.
 - **Go in and meet people.** Pick any inhabited place in any year and walk into the street. People talk to each other there. Tap one to talk to them.
+- **Ride and drive.** Every town on a continent is joined by road, with bridges over the rivers, and the country is drawn ahead of you as you go. Stand next to a horse, a scooter or a car and tap **Ride** or **Drive**, then hold **Go**. The road steers for you, and dragging steers by hand. **Phone**, then **The way to**, shows an arrow to any town near you.
+- **Use the phone.** It holds your errands, paid work, the shops in town, people who will come if you call them, a horse or a hired car, and what you own.
+- **Know what you are worth.** The first number on the screen counts your beads, scents, blends, ore, shares, buildings, shop and whatever you ride. Tap it to see each part.
+- **Follow a long errand.** An old distiller has lost the ninth jar. It takes nine parts to find out what was in it.
 - **Change someone's mind.** People have opinions, goals and memories, and they ask you things too. What you answer can win them round, and they pass it on.
 - **Live there.** Build a home block by block, gather and trade scents, open a shop, marry (reach 60 friendship, have a home with a bed, then ask). Say “I love you” or “Will you marry me?” in the box or with a button, and they answer from who they are, what you have said to them and what you have done. Somebody who likes you enough may ask you first. You can raise children, go to the yearly fair, swim and dive. The other people have purses, jobs and shops of their own.
-- **Behave, or do not.** People flinch when you hit them, and if you go on they die and stay dead. Somebody real to the simulation is replaced by an heir, and the chronicle says how they went. You are cursed: flowers wilt in your hand, the people who saw it chase you, and wardens come. Run, wait, or pay and say sorry.
+- **Behave, or do not.** People flinch when you hit them, and if you go on they die and stay dead. Somebody real to the simulation is replaced by an heir, and the chronicle says how they went. You are cursed: flowers wilt in your hand, the people who saw it chase you, and wardens come. You take what they had: beads, scents, sometimes an oil or an odd thing. Stars show how much you are wanted. Run, wait, or pay and say sorry. If the wardens beat you they do not kill you. They keep a quarter of your beads and let you out in the morning.
+- **Mix, dig, and mind the dark.** Two scents can make an oil that heals you, hurries you or hides you, and two or three make a blend to sell. Ore comes up when you dig. Hounds come out after dark, away from the lamps.
 - **Bump into things.** Walls, trees, lamps, benches, people and carts are solid. A moving cart throws you. Crates, bins and balls can be kicked, tip over, roll and bounce. Water carries waves from whatever moves in it, rivers pull you along, and wooden things float.
 - **Die, and come back.** When you die you can only watch from the sky for an hour of real time. After that you wake up as one of your descendants, who inherits what you had.
 - **Walk a capital in 3D.** Eight capitals open in [a bigger 3D version](https://its-r-k.github.io/scent-based-planet-simulation/3d/), with shadows, traffic, day and night, and nine hidden scents. It is about 15 MB.
@@ -65,6 +70,8 @@ Then open http://localhost:8000. There is nothing to install.
 | `src/mind.ts` | How people think | TypeScript |
 | `src/ideas/` | How opinions spread across the map | Rust, compiled to WebAssembly |
 | `site/physics.js` | Solids, loose things, floating and waves | JavaScript |
+| `site/land.js` | The whole planet as ground to travel on: heights, rivers, roads, bridges | JavaScript |
+| `site/deeds.js` | Worth, errands, work, shops, mixing, ore, hounds, the phone | JavaScript |
 | `site/ground.js`, `site/post.js` | The street: light, shadows, surfaces, mist, glow, colour | JavaScript, WebGL 2 |
 | `site/motion.js`, `src/motion/` | How people walk, run, talk, swim and fight, from recorded movement | JavaScript, C++ |
 | `site/effects.js` | Sparks, splashes and light | JavaScript, WebAssembly |
@@ -75,7 +82,7 @@ Then open http://localhost:8000. There is nothing to install.
 | `sim/` | Made the planet and its history | Python, JavaScript |
 | `living/` | Moves the world on each night and answers letters | Shell, JavaScript |
 
-After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`. The models are only rebuilt by hand: `python3 src/models/make.py` and `python3 src/models/heroes.py`, with Blender's `bpy` package, then `node src/models/smooth.js` and `node src/models/lod.js`. `python3 src/textures/make.py <folder>` downloads the surface pictures and packs them, `src/textures/noise.mjs` makes the noise picture, and `src/motion/build.sh` bakes the movements; each says at the top what it needs. `godot/build.sh` rebuilds `site/3d`, and needs Godot 4.6 with its web export templates.
+After changing anything in `src/`, run `./build.sh`, then `node src/check.js`. You need `tsc`, `cargo` with the `wasm32-unknown-unknown` target, `clang` with `lld`, and `go`. The models are only rebuilt by hand: `python3 src/models/make.py`, `python3 src/models/heroes.py` and `python3 src/models/people.py <file>`, with Blender's `bpy` package, then `node src/models/smooth.js` and `node src/models/lod.js`. `python3 src/textures/make.py <folder>` downloads the surface pictures and packs them, `src/textures/noise.mjs` makes the noise picture, and `src/motion/build.sh` bakes the movements; each says at the top what it needs. `godot/build.sh` rebuilds `site/3d` with the figures it was first made with, which it takes from the history of this repository, and needs Godot 4.6 with its web export templates.
 
 To make the planet again from nothing, you need Python with `numba scipy numpy pillow`, plus `espeak-ng` and `ffmpeg` for the voices:
 
@@ -87,7 +94,7 @@ node export.js 11 && node voices.js && node prelive.js 2
 
 ## Thanks
 
-The surface pictures are from [Poly Haven](https://polyhaven.com) and the recorded steps and blows are from [Kenney](https://kenney.nl). Both give them away under CC0.
+The surface pictures are from [Poly Haven](https://polyhaven.com), the walls of the modern towns are from [ambientCG](https://ambientcg.com), the bodies under the clothes are from the [Blender Studio human base meshes](https://www.blender.org/download/demo-files/#assets), and the recorded steps and blows are from [Kenney](https://kenney.nl). All of them are given away under CC0. Streets, shops and bridges were modelled while looking at CC0 photographs of real ones on Wikimedia Commons; none of those photographs are in the game.
 
 These free projects do some of the work:
 
