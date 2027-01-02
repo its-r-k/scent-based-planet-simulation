@@ -2,5 +2,9 @@ using UnityEngine;
 
 public class Main : MonoBehaviour
 {
-    void Start() { Debug.Log("Mivang " + Application.unityVersion); }
+    void Awake()
+    {
+        Debug.Log("Mivang " + Application.unityVersion);
+        Data.Load(); gameObject.AddComponent<Game>();
+    }
 }

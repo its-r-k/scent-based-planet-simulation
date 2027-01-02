@@ -1,0 +1,459 @@
+scents	weeping cedar	nightwax	fogmoss	bruisefruit	horn musk	sunbark	whale-grey	rainclay	ash lily
+colours	f2b431	ffb9dd	74d886	ee3d86	b56a3f	ff6b2c	dffaf2	5bb4f5	b7a2fb
+hero	a	lantern keeper	L	-0.95	0	0.6	0.42	0.31
+hero	b	old warrior	B	0	0	0.8	0.58	0.47
+hero	c	forager	L	-0.28	0	0.88	0.68	0.58
+hero	d	climber	-	0	0	0.86	0.65	0.54
+hero	e	retired soldier	B	0	0	0.78	0.56	0.45
+hero	f	drone pilot	H	0	0	0.86	0.66	0.55
+hero	g	mechanic	R	0	-0.1	0.76	0.55	0.44
+hero	h	inspector	L	-0.12	0	0.88	0.69	0.6
+hero	i	barista	LR	-1	-0.95	0.86	0.66	0.55
+city	Vömzangk	Wömzangg	Ngijnongp	c58a62	e2d3bd	d6bfa2	cdb79c
+person	Gingging	archivist	0
+person	Gingdil	gardener	0
+person	Livig	distiller	0
+person	Ngijnongp	jar trader	0
+person	Ngongmiv	radio keeper	0
+person	Ngongdil	ferry pilot	0
+person	Lloshlija	distiller	8
+person	Longvogang	label-scribe	6
+person	Lijangbit	lift keeper	1
+person	Jipvogang	gardener	8
+person	Ngongloshis	lift keeper	0
+person	Nongalija	lift keeper	3
+person	Gingnongp	radio mender	8
+person	Akinlija	picture-house usher	1
+person	Lloshlija	picture-house usher	3
+person	Longdimp	taxi driver	7
+person	Ngongbit	picture-house usher	4
+person	Jiplif	radio mender	5
+person	Nongamiva	picture-house usher	4
+person	Ngonglif	sun-roof fitter	0
+person	Lijangnongp	night baker	1
+person	Lijangnongp	picture-house usher	4
+person	Mivangiing	weather clerk	7
+person	Lijangnij	taxi driver	5
+person	Gingvogang	night baker	5
+person	Mivangbit	lift keeper	1
+person	Mivangdimp	radio mender	7
+person	Mivanglif	tower cleaner	5
+person	Ngongvogang	night baker	1
+person	Longakink	jar trader	4
+line	Minzang iing jol.	Do you smell rain?
+line	Jogaging lof vobangaa.	The child opened the jar. Everybody on this street knows.
+line	Nongang lij nonga.	The wind had an opinion about my roof.
+line	Nginbe bomlangma.	They said a stranger was coming. They did not say you were so clean.
+line	Ngil lof jong.	I keep one jar shut. Do not ask me which.
+line	Dozang vobang.	The market is open. My wallet is not.
+line	Ngil vlol jigang.	My father smelled of the ferry. I still turn round for it.
+line	Dong vogang jiblik.	Weeping cedar on the wind today. You can put a price on that, and they do.
+line	Nginbe bomlang.	You let a stranger in first and smell them after.
+line	Loja ngijjiblik vis.	The dead smell nothing. That is what dead is.
+line	Mong ngijjiblik jiblik.	Nobody made this. It just started, like mould.
+line	Vlola ngijjiblik vis.	People who miss the old days never had to sleep in them.
+line	Ngonga bijjong.	Some wars have to be fought, or you wake up breathing somebody else’s smoke.
+line	Ngil joj gong.	A crowd is one smell. On a hill you can tell things apart.
+line	Ngil lof jong.	You keep it shut. Opened is gone.
+line	Koth likjong.	We would manage without rulers. We manage in spite of them now.
+line	Vogang ngijjiblik jiblik.	A false cedar is a lie, however good it smells.
+line	Nginbea lons.	There is somebody in the radio. Nobody goes to that much trouble to be nothing.
+line	Dimp vis.	The programs know things. Not much, but they know it.
+line	Jogaging vis.	Let the child choose. It is the child who has to wear it.
+curse	Nongang mivang nong.	May the wind take your breath!
+curse	Lof ngijjiblik jiblik.	May every jar you open be empty!
+curse	Jogaging minzang ngijjiblik jol.	May your own children not know your smell!
+curse	Iung minzang gong.	May fire be fond of you!
+curse	Loj minzang jigang.	The dead have your name now!
+city	Nihais	Nihiis	Miaghyu	c58a62	e2d3bd	d6bfa2	cdb79c
+person	Uskao	radio keeper	7
+person	Yinmus	archivist	7
+person	Oschan	well digger	7
+person	Miaghyu	bell maker	7
+person	Uzaghn	ferry pilot	7
+person	Uzaghyu	well digger	7
+person	Humiok	sun-roof fitter	6
+person	Umasnov	sun-roof fitter	4
+person	Hoyhu	gardener	4
+person	Yuhamuas	distiller	6
+person	Umashih	night baker	7
+person	Yuhahu	tower cleaner	4
+person	Umashu	jar trader	6
+person	Huminila	picture-house usher	0
+person	Umaschov	label-scribe	7
+person	Yuhanov	night baker	3
+person	Miaghoski	gardener	3
+person	Umaski	taxi driver	3
+person	Oakimk	night baker	3
+person	Hihnila	gardener	5
+person	Muasnila	lift keeper	6
+person	Miaghosimk	picture-house usher	8
+person	Yuhamuas	tower cleaner	7
+person	Umasmuas	radio mender	7
+person	Yuhaki	lift keeper	2
+person	Hoychu	weather clerk	1
+person	Muasnila	tower cleaner	3
+person	Hoyimk	night baker	8
+person	Humiok	distiller	1
+person	Miaghoshih	label-scribe	6
+line	'O muasa izavi.	Do you smell rain?
+line	Hun musvoa lomanacha.	The child opened the jar. Everybody on this street knows.
+line	Hu uhvusava uazuuya.	The wind had an opinion about my roof.
+line	Tuvai iasumla.	They said a stranger was coming. They did not say you were so clean.
+line	Yoam musvoa uayias.	I keep one jar shut. Do not ask me which.
+line	Koazuh loman.	The market is open. My wallet is not.
+line	Yoam tu'aghuta 'uvav.	My father smelled of the ferry. I still turn round for it.
+line	Hi onlai oas.	Rainclay on the wind today. You can put a price on that, and they do.
+line	Tuvai iasum.	You let a stranger in first and smell them after.
+line	Vila'a u'ayit uv.	The dead smell nothing. That is what dead is.
+line	Uvo u'ayit oas.	Nobody made this. It just started, like mould.
+line	Tu'aghuta u'ayit uv.	People who miss the old days never had to sleep in them.
+line	Umasa ovak.	Some wars have to be fought, or you wake up breathing somebody else’s smoke.
+line	Yoam koazuha okkam.	Give me a crowd. A thousand kitchens at once.
+line	Yoam musvoa loman.	A jar you never open is only a pot.
+line	Mu yuayoka imt.	Somebody has to be in charge, or the loudest person is.
+line	Chov u'ayit oas.	A false cedar is a lie, however good it smells.
+line	Umaughoch oalt.	The radio is weather that learned to talk.
+line	Hih uv.	The programs know things. Not much, but they know it.
+line	Hun uv.	Let the child choose. It is the child who has to wear it.
+curse	Hu miaghosa uazuuy.	May the wind take your breath!
+curse	Musvo u'ayit oas.	May every jar you open be empty!
+curse	Hun 'oa u'ayit izavi.	May your own children not know your smell!
+curse	Hom 'oa okkam.	May fire be fond of you!
+curse	Vila' 'oa 'uvav.	The dead have your name now!
+city	Tlinekut	Tlinekot	Muhul	8a5b3c	c9a27e	b98863	d8b795
+person	Muhul	gardener	7
+person	Mulunl	distiller	7
+person	Vluuvuzh	gardener	7
+person	Unuzh	radio keeper	7
+person	Lutuzh	well digger	7
+person	Mulun	jar trader	7
+person	Hluulhut	label-scribe	7
+person	Vluuvviv	tower cleaner	1
+person	Menlizh	night baker	1
+person	Llehusmu	picture-house usher	0
+person	Menlizh	night baker	2
+person	Llehushut	radio mender	3
+person	Vluuvlizh	label-scribe	1
+person	Mulusmu	tower cleaner	4
+person	Mulusviv	gardener	4
+person	Hluulvuh	label-scribe	4
+person	Lutvuhles	radio mender	8
+person	Mulusmu	taxi driver	8
+person	Hluulviv	jar trader	0
+person	Llehvuh	night baker	3
+person	Llehusvuh	tower cleaner	8
+person	Lutmu	picture-house usher	1
+person	Ishut	night baker	2
+person	Smuhut	taxi driver	7
+person	Mulusvuh	picture-house usher	8
+person	Hluulhut	jar trader	6
+person	Lutlizh	jar trader	2
+person	Lutviv	radio mender	8
+person	Llehushut	weather clerk	5
+person	Llehvuh	picture-house usher	3
+line	Shuh is nle.	Do you smell rain?
+line	Uzh hihum uulusmuhul.	The child opened the jar. Everybody on this street knows.
+line	Vluuv tut uhuk.	The wind had an opinion about my roof.
+line	Nos umulvu.	They said a stranger was coming. They did not say you were so clean.
+line	Hehu hihum vumuhul.	I keep one jar shut. Do not ask me which.
+line	Ho lusmuhul.	The market is open. My wallet is not.
+line	Hehu vlel vuvumuhul.	My father smelled of the ferry. I still turn round for it.
+line	Lu ut luhus.	Rainclay on the wind today. You can put a price on that, and they do.
+line	Nos lehu mulvu.	Nobody comes through my door unsmelled.
+line	Uhuh hik.	The dead can smell us. I would be careful what you cook.
+line	Tlios mu uvet.	Somebody breathed all this out. You do not get cedar by accident.
+line	Uvlel hik.	It was better before. Everything was closer to your face.
+line	Uviv nlu.	Some wars have to be fought, or you wake up breathing somebody else’s smoke.
+line	Hehu ho husmuhul.	Give me a crowd. A thousand kitchens at once.
+line	Hehu hihum vumuhul.	You keep it shut. Opened is gone.
+line	Kus muhul.	We would manage without rulers. We manage in spite of them now.
+line	Hluul lehu luhus.	A false cedar is a lie, however good it smells.
+line	Unos luvu.	There is somebody in the radio. Nobody goes to that much trouble to be nothing.
+line	Smu hik.	The programs know things. Not much, but they know it.
+line	Litokvol luhuk vet.	You are given your scent. That is what makes it yours.
+curse	Vluuv mu huk.	May the wind take your breath!
+curse	Hihum lehu luhus.	May every jar you open be empty!
+curse	Uzh shuh lehu nle.	May your own children not know your smell!
+curse	He shuh husmuhul.	May fire be fond of you!
+curse	Huh shuh vuvumuhul.	The dead have your name now!
+city	Vavkëk	Vavkok	Dunluy	c58a62	e2d3bd	d6bfa2	cdb79c
+person	Muvëviv	teacher	3
+person	Dunluy	jar trader	3
+person	Muvëviv	bell maker	3
+person	Ganved	radio keeper	3
+person	Nunëk	bell maker	3
+person	Nujud	ferry pilot	3
+person	Muvënnuju	label-scribe	2
+person	Nunviv	sun-roof fitter	0
+person	Ginuduvu	tower cleaner	8
+person	Vajedliz	night baker	2
+person	Ginununvu	gardener	7
+person	Vivlenuju	jar trader	0
+person	Nujudliz	weather clerk	3
+person	Vajedliz	gardener	3
+person	Vivleyine	label-scribe	8
+person	Ginudumvu	radio mender	1
+person	Lijënvaje	picture-house usher	6
+person	Vughërun	sun-roof fitter	7
+person	Nunëlijë	weather clerk	8
+person	Muvënnuju	label-scribe	0
+person	Vivlevaje	label-scribe	1
+person	Nunlijë	night baker	8
+person	Dummuvë	distiller	5
+person	Ginudumvu	gardener	4
+person	Vivleyine	picture-house usher	8
+person	Nunëmuvë	distiller	8
+person	Nunrun	jar trader	2
+person	Dumviv	sun-roof fitter	1
+person	Runneyine	distiller	7
+person	Ginuduvu	weather clerk	7
+line	Minzën yine yurëghumle.	Do you smell rain?
+line	Kokëslos luvëlle vuvënëvë.	The child opened the jar. Everybody on this street knows.
+line	Nunën izvof nunleëv.	The wind had an opinion about my roof.
+line	Nunve vumrënmë.	They said a stranger was coming. They did not say you were so clean.
+line	Nilu luvëlle jumme.	I keep one jar shut. Do not ask me which.
+line	Duzën vuvën.	The market is open. My wallet is not.
+line	Nilu lughën jaghën.	My father smelled of the ferry. I still turn round for it.
+line	Dumu vov javu.	Bruisefruit on the wind today. You can put a price on that, and they do.
+line	Nunve vumrën.	You let a stranger in first and smell them after.
+line	Nlufë vazu.	The dead can smell us. I would be careful what you cook.
+line	Mumru nuyëjavu javu.	Nobody made this. It just started, like mould.
+line	Lughënë nuyëjavu vazu.	People who miss the old days never had to sleep in them.
+line	Vivleë vujëjumme.	Some wars have to be fought, or you wake up breathing somebody else’s smoke.
+line	Nilu duzën gumnu.	Give me a crowd. A thousand kitchens at once.
+line	Nilu luvëlle jumme.	You keep it shut. Opened is gone.
+line	Kuth ruye dume.	Somebody has to be in charge, or the loudest person is.
+line	Vughën vughën javu.	If it smells of cedar, it is cedar. Your nose cannot read a receipt.
+line	Nunveë runze.	There is somebody in the radio. Nobody goes to that much trouble to be nothing.
+line	Dumvu vazu.	The programs know things. Not much, but they know it.
+line	Ravëdughan rutëk yule.	You are given your scent. That is what makes it yours.
+curse	Nunën muvën nunle.	May the wind take your breath!
+curse	Luvëlle nuyëjavu javu.	May every jar you open be empty!
+curse	Kokëslos minzën nuyëjavu yurëghumle.	May your own children not know your smell!
+curse	Yunu minzën gumnu.	May fire be fond of you!
+curse	Nluf minzën jaghën.	The dead have your name now!
+city	Pistop	Pistëp	Vlüosü	4d3a3c	8a5a44	a06a4c	73503f
+person	Flilün	ferry pilot	3
+person	Vlüosü	bell maker	3
+person	Ossüso	bell maker	3
+person	Gifnün	distiller	3
+person	Flild	teacher	3
+person	Füsli	archivist	3
+person	Voplotli	radio mender	2
+person	Vlüovop	weather clerk	6
+person	Müis	night baker	5
+person	Dlizannüzh	gardener	0
+person	Üsnülüto	picture-house usher	8
+person	Üsnüdliz	label-scribe	4
+person	Üsnümü	gardener	7
+person	Dlizanos	weather clerk	5
+person	Voplotnün	jar trader	8
+person	Füszhüs	jar trader	1
+person	Voplotli	radio mender	1
+person	Dlizanzhüs	sun-roof fitter	8
+person	Nifli	taxi driver	5
+person	Müos	lift keeper	8
+person	Füszhüs	distiller	6
+person	Nifün	picture-house usher	7
+person	Füsün	tower cleaner	7
+person	Lütotnün	label-scribe	0
+person	Voplotnüzh	lift keeper	0
+person	Müis	radio mender	6
+person	Voplotli	picture-house usher	0
+person	Voplotis	radio mender	0
+person	Müün	night baker	0
+person	Füsis	distiller	2
+line	Klüof müf is.	Do you smell rain?
+line	Süsoslüs güforo tlü.	The child opened the jar. Everybody on this street knows.
+line	Vlüov zhlülo izvof.	The wind had an opinion about my roof.
+line	Nos ünlero.	They said a stranger was coming. They did not say you were so clean.
+line	Fislorüm glürozh tlü.	I keep one jar shut. Do not ask me which.
+line	Züsoghizvüf güf.	The market is open. My wallet is not.
+line	Fislorüm kükol güo.	My father smelled of the ferry. I still turn round for it.
+line	If mimot lümnüzhmot.	Bruisefruit on the wind today. You can put a price on that, and they do.
+line	Nos ünle.	You let a stranger in first and smell them after.
+line	Nlifzo kikvot tifliglürozh.	The dead smell nothing. That is what dead is.
+line	Vizh züsoo mü.	Somebody breathed all this out. You do not get cedar by accident.
+line	Güozo kikvot tifliglürozh.	People who miss the old days never had to sleep in them.
+line	Füszo kikvot füsle.	No war was ever worth the smell of it.
+line	Fislorüm tüthof lüm.	A crowd is one smell. On a hill you can tell things apart.
+line	Fislorüm güf tlü.	A jar you never open is only a pot.
+line	Glü lüklorizh lüddüm.	Somebody has to be in charge, or the loudest person is.
+line	Nün kikvot mimot.	A false cedar is a lie, however good it smells.
+line	Zhizhdofif zhü.	The radio is weather that learned to talk.
+line	Li kikvot tifliglürozh.	A program knows its answer the way a stone knows downhill.
+line	Süsoslüs tifliglürozh.	Let the child choose. It is the child who has to wear it.
+curse	Vlüov zhlül mü.	May the wind take your breath!
+curse	Tlü kikvot mimot.	May every jar you open be empty!
+curse	Süsoslüs kikvot müf klüof.	May your own children not know your smell!
+curse	De tüthof klüof.	May fire be fond of you!
+curse	Nlif kükol klüof.	The dead have your name now!
+city	Kizolüm	Kizalom	Iwsinok	8a5b3c	c9a27e	b98863	d8b795
+person	Iwlüt	jar trader	3
+person	Nünins	distiller	3
+person	Jinsiü	weather clerk	3
+person	Nojonp	ferry pilot	3
+person	Üojniot	archivist	3
+person	Iwsinok	ferry pilot	3
+person	Nighonsüni	jar trader	2
+person	Üvilüt	distiller	5
+person	Iwtü	distiller	4
+person	Üvisüni	taxi driver	8
+person	Nüwtü	picture-house usher	5
+person	Sizoplüt	night baker	7
+person	Üthünojon	radio mender	3
+person	Nighontü	distiller	7
+person	Sizopsiü	label-scribe	6
+person	Nüwtü	label-scribe	6
+person	Müjontü	night baker	8
+person	Nighonsüni	night baker	3
+person	Müjontü	sun-roof fitter	2
+person	Jinsiü	label-scribe	4
+person	Sizoptü	sun-roof fitter	6
+person	Üvisüni	night baker	4
+person	Sizonojo	jar trader	4
+person	Üthütü	picture-house usher	2
+person	Opsiü	radio mender	4
+person	Iwlüt	label-scribe	4
+person	Nighonsüni	distiller	6
+person	Üvitü	night baker	4
+person	Nighontü	weather clerk	2
+person	Üthülüt	tower cleaner	4
+line	Milü sizopo lüok.	Do you smell rain?
+line	Pün lüwzingüno nizopoo.	The child opened the jar. Everybody on this street knows.
+line	Iw inoo sizivii.	The wind had an opinion about my roof.
+line	Igyos loighiinithii.	They said a stranger was coming. They did not say you were so clean.
+line	Ülop lüwzingüno iinithii.	I keep one jar shut. Do not ask me which.
+line	Nino nizop.	The market is open. My wallet is not.
+line	Ülop wojowo izow.	My father smelled of the ferry. I still turn round for it.
+line	Üthow iko nik.	Bruisefruit on the wind today. You can put a price on that, and they do.
+line	Igyos ümüojlüt loighiinithii.	Nobody comes through my door unsmelled.
+line	Üono inow.	The dead can smell us. I would be careful what you cook.
+line	Mim oü iopo.	Somebody breathed all this out. You do not get cedar by accident.
+line	Wojowo ümüojlüt inow.	People who miss the old days never had to sleep in them.
+line	Siü not.	Some wars have to be fought, or you wake up breathing somebody else’s smoke.
+line	Ülop ninoo lit.	Give me a crowd. A thousand kitchens at once.
+line	Ülop lüwzingüno iinithii.	You keep it shut. Opened is gone.
+line	Nin nithii.	We would manage without rulers. We manage in spite of them now.
+line	Jin ümüojlüt nik.	A false cedar is a lie, however good it smells.
+line	Iwlimil toü.	The radio is weather that learned to talk.
+line	Nighon inow.	The programs know things. Not much, but they know it.
+line	Pün inow.	Let the child choose. It is the child who has to wear it.
+curse	Iw oü sizivii.	May the wind take your breath!
+curse	Lüwzingün ümüojlüt nik.	May every jar you open be empty!
+curse	Pün milüo ümüojlüt lüok.	May your own children not know your smell!
+curse	Ün milüo lit.	May fire be fond of you!
+curse	Üon milüo izow.	The dead have your name now!
+city	Shuzsëmli	Shuzsomli	Likkiën	c58a62	e2d3bd	d6bfa2	cdb79c
+person	Qurgisë	bell maker	7
+person	Shuzsu	jar trader	7
+person	Likkiën	jar trader	7
+person	Qurtum	radio keeper	7
+person	Munumës	well digger	7
+person	Munumës	jar trader	7
+person	Shuzhin	sun-roof fitter	6
+person	Mungisëf	radio mender	2
+person	Mihinmël	tower cleaner	5
+person	Milu	distiller	7
+person	Munhinmël	gardener	2
+person	Rintil	lift keeper	6
+person	Zilu	tower cleaner	3
+person	Zisi	distiller	8
+person	Mungisëf	picture-house usher	5
+person	Mizgisë	label-scribe	3
+person	Ringisëf	lift keeper	8
+person	Misi	night baker	7
+person	Munsi	weather clerk	6
+person	Suqgisëf	picture-house usher	0
+person	Muntil	lift keeper	5
+person	Mizhin	picture-house usher	3
+person	Suqsi	night baker	8
+person	Munkiën	weather clerk	1
+person	Suqtil	jar trader	1
+person	Rinkiën	night baker	3
+person	Ringisëf	weather clerk	7
+person	Rinlu	radio mender	3
+person	Suthinmël	radio mender	7
+person	Misi	night baker	3
+line	Qif kubdër rinë.	Do you smell rain?
+line	Unrët quë shuzsërë.	The child opened the jar. Everybody on this street knows.
+line	Zi shië irë.	The wind had an opinion about my roof.
+line	Bigëq unë.	They said a stranger was coming. They did not say you were so clean.
+line	Kukzëmmush ul shuzsërë.	I keep one jar shut. Do not ask me which.
+line	Lun qu.	The market is open. My wallet is not.
+line	Kukzëmmush rud irëmë.	My father smelled of the ferry. I still turn round for it.
+line	Nu mim likvëtë.	Rainclay on the wind today. You can put a price on that, and they do.
+line	Bigëq kimëm un.	Nobody comes through my door unsmelled.
+line	Nulëlu'ë kimëm kukër.	The dead smell nothing. That is what dead is.
+line	Mi zuë sië.	Somebody breathed all this out. You do not get cedar by accident.
+line	Irëmë kukër.	It was better before. Everything was closer to your face.
+line	Gisëfë nish.	Some wars have to be fought, or you wake up breathing somebody else’s smoke.
+line	Kukzëmmush kut lunë.	Give me a crowd. A thousand kitchens at once.
+line	Kukzëmmush qu shuzsërë.	A jar you never open is only a pot.
+line	Nuk kikmëgus gumëmë.	Somebody has to be in charge, or the loudest person is.
+line	Shuzsëm kimëm mim.	A false cedar is a lie, however good it smells.
+line	Ziëlursu' ruq.	The radio is weather that learned to talk.
+line	Sut kimëm kukër.	A program knows its answer the way a stone knows downhill.
+line	Unrët kukër.	Let the child choose. It is the child who has to wear it.
+curse	Zi shi sië.	May the wind take your breath!
+curse	Shuzsër kimëm mim.	May every jar you open be empty!
+curse	Unrët kimëm kubdër qifë.	May your own children not know your smell!
+curse	Du kut qifë.	May fire be fond of you!
+curse	Nulëlu' rud qifë.	The dead have your name now!
+city	Nuyashiu	Nuyoshsiu	Kongmim	8a5b3c	c9a27e	b98863	d8b795
+person	Kialu	teacher	0
+person	Kongmim	jar trader	0
+person	Kutyung	gardener	0
+person	Mule	distiller	0
+person	Lumaki	bell maker	0
+person	Mitkue	ferry pilot	0
+person	Mitiu	radio mender	7
+person	Mioyio	night baker	3
+person	Kueyio	picture-house usher	1
+person	Yungyio	picture-house usher	3
+person	Munuyash	night baker	0
+person	Yungying	tower cleaner	5
+person	Mitlo	weather clerk	8
+person	Ulaongiu	picture-house usher	8
+person	Mitki	weather clerk	6
+person	Kuele	picture-house usher	4
+person	Ulaongying	night baker	0
+person	Kueli	tower cleaner	7
+person	Miolo	taxi driver	0
+person	Mule	tower cleaner	0
+person	Mioyio	label-scribe	1
+person	Muituk	distiller	8
+person	Muki	taxi driver	6
+person	Ulaongki	lift keeper	1
+person	Mitiu	jar trader	0
+person	Mulo	tower cleaner	1
+person	Yungmimao	distiller	2
+person	Kueying	tower cleaner	4
+person	Kue	lift keeper	7
+person	Yungyio	tower cleaner	0
+line	Kuashish ki shung.	Do you smell rain?
+line	Luktamnol is yishava.	The child opened the jar. Everybody on this street knows.
+line	Mimao luanik inea.	The wind had an opinion about my roof.
+line	Lumautimnal viylashsa.	They said a stranger was coming. They did not say you were so clean.
+line	Ush is tong.	I keep one jar shut. Do not ask me which.
+line	Ninu yish.	The market is open. My wallet is not.
+line	Ush kosh nuvalnoy.	My father smelled of the ferry. I still turn round for it.
+line	Viy iu ie.	Weeping cedar on the wind today. You can put a price on that, and they do.
+line	Lumautimnal viylash.	You let a stranger in first and smell them after.
+line	Ulae muv.	The dead can smell us. I would be careful what you cook.
+line	Uayoi yung kuvilnaya.	Somebody breathed all this out. You do not get cedar by accident.
+line	Kosha ke muv.	People who miss the old days never had to sleep in them.
+line	Mita ke kia.	No war was ever worth the smell of it.
+line	Ush ninu uk.	Give me a crowd. A thousand kitchens at once.
+line	Ush is tong.	You keep it shut. Opened is gone.
+line	Vinal vilnay.	We would manage without rulers. We manage in spite of them now.
+line	Iu ke ie.	A false cedar is a lie, however good it smells.
+line	Lumautimnala tuk.	There is somebody in the radio. Nobody goes to that much trouble to be nothing.
+line	Le muv.	The programs know things. Not much, but they know it.
+line	Luktamnol muv.	Let the child choose. It is the child who has to wear it.
+curse	Mimao yung ine.	May the wind take your breath!
+curse	Is ke ie.	May every jar you open be empty!
+curse	Luktamnol kuashish ke shung.	May your own children not know your smell!
+curse	Ting kuashish uk.	May fire be fond of you!
+curse	Ulae kuashish nuvalnoy.	The dead have your name now!
